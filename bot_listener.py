@@ -5,6 +5,7 @@ import sqlite3
 import requests
 from dotenv import load_dotenv
 from send_widget import generate_widget_html
+from datetime import datetime, timedelta
 
 load_dotenv('/opt/schedule/monitor.env')
 BOT_TOKEN = os.getenv('MONITOR_BOT_TOKEN')
@@ -158,6 +159,198 @@ def handle_callback(cb):
         else:
             answer_callback(cb_id, "Группа не найдена. Открой сайт.")
 
+# ============================================================
+# INLINE MODE
+# ============================================================
+DAYS_RU = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС']
+
+
+def get_day_type(day):
+    if day == 'ПН':
+        return 'monday'
+    if day == 'СБ':
+        return 'saturday'
+    return 'weekday'
+
+
+def _get_pair_times(day_type):
+    """Список таймслотов на день. Дубликаты убираем (как в send_widget)."""
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT pair_number, start_time, end_time FROM pair_times "
+            "WHERE day_type = ? ORDER BY pair_number ASC",
+            (day_type,)
+        ).fetchall()
+    finally:
+        conn.close()
+
+    times = {}
+    for r in rows:
+        pn = r["pair_number"]
+        if pn not in times:
+            times[pn] = []
+        entry = {"start": r["start_time"], "end": r["end_time"]}
+        if entry not in times[pn]:
+            times[pn].append(entry)
+    return times
+
+
+def _get_lessons(group, day):
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT pair_number AS pair, subject, room FROM schedule "
+            "WHERE group_name = ? AND day_of_week = ? ORDER BY pair_number ASC",
+            (group, day)
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def _format_schedule(group, day, date_str, lessons, times):
+    if not lessons:
+        return f"<b>📅 {day}, {date_str} · {group}</b>\n\n🎉 Пар нет!"
+    lines = [f"<b>📅 {day}, {date_str} · {group}</b>\n"]
+    for l in lessons:
+        pair = l["pair"]
+        subject = l["subject"] or "—"
+        room = l["room"] or "—"
+        t = times.get(pair, [])
+        time_str = f"{t[0]['start']}–{t[-1]['end']}" if t else "—"
+        lines.append(f"<b>{pair}.</b> {subject}\n    🕐 {time_str}  ·  🚪 {room}")
+    return "\n".join(lines)
+
+
+def _resolve_target(raw, today):
+    """
+    Возвращает (target_date, mode_label) или (None, None).
+    Правила:
+      ""  → сегодня
+      ">" → завтра
+      "<" → вчера
+      1..7 → день недели (1=ПН, 7=ВС). Если этот день в текущей неделе
+             уже прошёл — берём следующую неделю.
+    """
+    raw = (raw or "").strip()
+
+    if raw == "":
+        return today, "Сегодня"
+    if raw == ">":
+        return today + timedelta(days=1), "Завтра"
+    if raw == "<":
+        return today - timedelta(days=1), "Вчера"
+
+    if raw.isdigit() and 1 <= int(raw) <= 7:
+        req_wd = int(raw) - 1          # 0=ПН ... 6=ВС
+        today_wd = today.weekday()
+        monday = today - timedelta(days=today_wd)
+        if req_wd >= today_wd:
+            target = monday + timedelta(days=req_wd)
+        else:
+            target = monday + timedelta(days=req_wd + 7)
+        return target, DAYS_RU[req_wd]
+
+    return None, None
+
+
+def answer_inline_query(iq_id, results, cache_time=10):
+    try:
+        requests.post(f"{API}/answerInlineQuery", json={
+            "inline_query_id": iq_id,
+            "results": results,
+            "cache_time": cache_time,
+            "is_personal": True,   # ответы зависят от группы пользователя
+        }, timeout=10)
+    except Exception as e:
+        print(f"answerInlineQuery err: {e}")
+
+
+def _help_result():
+    return {
+        "type": "article",
+        "id": "help",
+        "title": "❓ Как пользоваться",
+        "description": "пусто — сегодня · > — завтра · < — вчера · 1..7 — день",
+        "input_message_content": {
+            "message_text": (
+                "📖 <b>Команды инлайн-бота:</b>\n"
+                "• <code>@бот</code> — сегодня\n"
+                "• <code>@бот &gt;</code> — завтра\n"
+                "• <code>@бот &lt;</code> — вчера\n"
+                "• <code>@бот 1..7</code> — день недели (1=ПН, 7=ВС)"
+            ),
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        },
+    }
+
+
+def handle_inline(query):
+    iq_id = query["id"]
+    user_id = query["from"]["id"]
+    raw = query.get("query", "")
+    group = get_group(user_id)
+
+    # Нет группы — показываем ссылку на сайт
+    if not group:
+        results = [{
+            "type": "article",
+            "id": "no_group",
+            "title": "Сначала выбери группу",
+            "description": "Открой сайт и выбери свою группу",
+            "input_message_content": {
+                "message_text": (
+                    "🔗 Открой сайт и выбери свою группу:\n"
+                    f"{WEBAPP_URL}"
+                ),
+                "disable_web_page_preview": False,
+            },
+            "reply_markup": {
+                "inline_keyboard": [[
+                    {"text": "Открыть сайт", "url": WEBAPP_URL}
+                ]]
+            },
+        }, _help_result()]
+        answer_inline_query(iq_id, results)
+        return
+
+    today = datetime.now()
+    target, mode_label = _resolve_target(raw, today)
+
+    # Непонятный запрос — только справка
+    if target is None:
+        answer_inline_query(iq_id, [_help_result()])
+        return
+
+    day_label = DAYS_RU[target.weekday()]
+    date_str = target.strftime("%d.%m")
+    day_type = get_day_type(day_label)
+    times = _get_pair_times(day_type)
+    lessons = _get_lessons(group, day_label)
+    text = _format_schedule(group, day_label, date_str, lessons, times)
+
+    title = f"{mode_label} · {date_str} ({day_label})"
+    desc = f"{group} · {len(lessons)} пар" if lessons else f"{group} · пар нет"
+
+    results = [
+        {
+            "type": "article",
+            "id": f"sched_{user_id}_{target.strftime('%Y%m%d')}",
+            "title": title,
+            "description": desc,
+            "input_message_content": {
+                "message_text": text,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+        },
+        _help_result(),
+    ]
+    answer_inline_query(iq_id, results)
 
 def main():
     offset = 0
@@ -194,6 +387,10 @@ def main():
                 cb = upd.get("callback_query")
                 if cb:
                     handle_callback(cb)
+                # ---- Инлайн-режим ----
+                iq = upd.get("inline_query")
+                if iq:
+                    handle_inline(iq)                
 
         except Exception as e:
             print(f"err: {e}")
