@@ -356,12 +356,11 @@ def _help_result():
 
 
 def handle_inline(query):
-    t0 = time.perf_counter()
     print(f"[INLINE] user={query['from']['id']} q={query.get('query','')!r}")
     iq_id = query["id"]
     user_id = query["from"]["id"]
     raw = query.get("query", "")
-    group = get_cached_data()
+    group = get_group(user_id)
 
     # Нет группы — показываем ссылку на сайт
     if not group:
@@ -397,8 +396,9 @@ def handle_inline(query):
     day_label = DAYS_RU[target.weekday()]
     date_str = target.strftime("%d.%m")
     day_type = get_day_type(day_label)
-    times = get_cached_data()
-    lessons = get_cached_data()
+    cache = get_cached_data()
+    times = cache["times"].get(day_type, {})
+    lessons = cache["lessons"].get((group, day_label), [])
     text = _format_schedule(group, day_label, date_str, lessons, times)
 
     title = f"{mode_label} · {date_str} ({day_label})"
