@@ -419,8 +419,6 @@ def handle_inline(query):
         _help_result(),
     ]
     answer_inline_query(iq_id, results)
-    t1 = time.perf_counter()
-    print(f"[INLINE] total={int((t1-t0)*1000)}ms group={group} q={raw!r}")
 
 def main():
     offset = 0
@@ -464,9 +462,10 @@ def main():
                     handle_inline(iq)      
                 print(f"[UPD] {upd.get('update_id')} took {int((time.perf_counter()-t)*1000)}ms")          
 
-        except Exception as e:
-            print(f"err: {e}")
-            time.sleep(3)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            time.sleep(1)
 
 
 if __name__ == "__main__":
