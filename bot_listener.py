@@ -290,6 +290,7 @@ def _help_result():
 
 
 def handle_inline(query):
+    print(f"[INLINE] user={query['from']['id']} q={query.get('query','')!r}")
     iq_id = query["id"]
     user_id = query["from"]["id"]
     raw = query.get("query", "")
