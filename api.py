@@ -581,7 +581,7 @@ def register_user(
 
     # 3. Шлём кнопку в чат ТОЛЬКО при первой регистрации или смене группы
     #    (иначе бот будет спамить при каждом заходе на сайт)
-    if BOT_TOKEN and old_group != group:
+    if BOT_TOKEN and old_group is None:
         try:
             persistent_keyboard = {
                 "keyboard": [[{"text": "📅 Расписание"}]],
