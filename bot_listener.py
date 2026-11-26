@@ -6,6 +6,7 @@ import requests
 from dotenv import load_dotenv
 from send_widget import generate_widget_html
 from datetime import datetime, timedelta
+import threading
 
 load_dotenv('/opt/schedule/monitor.env')
 BOT_TOKEN = os.getenv('MONITOR_BOT_TOKEN')
@@ -15,6 +16,43 @@ WEBAPP_URL = 'https://vibebunker.ru'  # твой сайт для web_app кно�
 
 # Текст кнопки, которая будет висеть внизу постоянно
 WIDGET_BUTTON_TEXT = "📅 Расписание"
+
+
+_cache = {"lessons": {}, "times": {}, "ts": 0}
+_CACHE_TTL = 60  # секунд
+
+def get_cached_data():
+    now = time.time()
+    if now - _cache["ts"] < _CACHE_TTL:
+        return _cache
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    try:
+        # один раз тянем ВСЁ расписание и все times
+        lessons_rows = conn.execute(
+            "SELECT group_name, day_of_week, pair_number, subject, room "
+            "FROM schedule ORDER BY pair_number ASC"
+        ).fetchall()
+        times_rows = conn.execute(
+            "SELECT day_type, pair_number, start_time, end_time FROM pair_times"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    lessons = {}
+    for r in lessons_rows:
+        lessons.setdefault((r["group_name"], r["day_of_week"]), []).append({
+            "pair": r["pair_number"], "subject": r["subject"], "room": r["room"]
+        })
+    times = {}
+    for r in times_rows:
+        times.setdefault(r["day_type"], {}).setdefault(r["pair_number"], []).append({
+            "start": r["start_time"], "end": r["end_time"]
+        })
+    _cache["lessons"] = lessons
+    _cache["times"] = times
+    _cache["ts"] = now
+    return _cache
 
 
 def get_group(user_id):
@@ -30,7 +68,7 @@ def get_group(user_id):
         conn.close()
 
 
-def send_message(chat_id, text, reply_markup=None):
+def _send_message_worker(chat_id, text, reply_markup):
     payload = {"chat_id": chat_id, "text": text}
     if reply_markup:
         payload["reply_markup"] = reply_markup
@@ -40,8 +78,18 @@ def send_message(chat_id, text, reply_markup=None):
         print(f"sendMessage err: {e}")
 
 
-def send_widget(chat_id, group):
-    """Генерит HTML-виджет и отправляет через sendWidget. Возвращает bool."""
+def send_message(chat_id, text, reply_markup=None):
+    """Fire-and-forget. Не блокирует главный цикл."""
+    _async(_send_message_worker, chat_id, text, reply_markup)
+
+def _async(fn, *args, **kwargs):
+    """Запускает fn(*args, **kwargs) в отдельном потоке. Не ждёт результата."""
+    threading.Thread(target=fn, args=args, kwargs=kwargs, daemon=True).start()
+
+
+def _send_widget_worker(chat_id, group):
+    """Всё то же, что раньше делал send_widget, но крутится в отдельном потоке.
+    Обработку ошибок делает сам — снаружи просить не надо."""
     try:
         html = generate_widget_html(group)
         r = requests.post(f"{API}/sendWidget", json={
@@ -52,16 +100,29 @@ def send_widget(chat_id, group):
             "caption": f"📅 Расписание {group}",
         }, timeout=15)
         data = r.json()
-        ok = data.get("ok", False)
-        if not ok:
+        if not data.get("ok", False):
             print(f"sendWidget fail: {data}")
-        return ok
+            # раз не получилось — сообщим пользователю прямо отсюда
+            _send_message_worker(
+                chat_id,
+                "Не удалось отправить виджет. Попробуй ещё раз.",
+                None,
+            )
     except Exception as e:
         print(f"sendWidget err: {e}")
-        return False
+        try:
+            _send_message_worker(chat_id, "Ошибка отправки виджета.", None)
+        except Exception:
+            pass
 
 
-def answer_callback(cb_id, text):
+def send_widget(chat_id, group):
+    """Запускает отправку в фоне. Возвращает True сразу (не ждёт результата)."""
+    _async(_send_widget_worker, chat_id, group)
+    return True
+
+
+def _answer_callback_worker(cb_id, text):
     try:
         requests.post(f"{API}/answerCallbackQuery", json={
             "callback_query_id": cb_id,
@@ -69,6 +130,10 @@ def answer_callback(cb_id, text):
         }, timeout=10)
     except Exception as e:
         print(f"answerCallbackQuery err: {e}")
+
+
+def answer_callback(cb_id, text):
+    _async(_answer_callback_worker, cb_id, text)
 
 
 def handle_start(chat_id, user_id):
@@ -135,12 +200,9 @@ def handle_check_group(chat_id, user_id):
         )
 
 def handle_widget_request(chat_id, user_id):
-    """Общая логика на нажатие кнопки '📅 Расписание' и /widget."""
     group = get_group(user_id)
     if group:
-        ok = send_widget(chat_id, group)
-        if not ok:
-            send_message(chat_id, "Не удалось отправить виджет. Попробуй ещё раз.")
+        send_widget(chat_id, group)      # ← убрали проверку ok, обработка внутри
     else:
         send_message(chat_id, "Сначала открой сайт, чтобы я запомнил группу.")
 
@@ -154,8 +216,8 @@ def handle_callback(cb):
     if cb.get("data") == "send_schedule":
         group = get_group(user_id)
         if group:
-            ok = send_widget(chat_id, group)
-            answer_callback(cb_id, "Отправляю..." if ok else "Ошибка отправки")
+            send_widget(chat_id, group)
+            answer_callback(cb_id, "Отправляю...")   # ← "Отправляю" всегда, ошибка придёт отдельным сообщением
         else:
             answer_callback(cb_id, "Группа не найдена. Открой сайт.")
 
@@ -257,16 +319,20 @@ def _resolve_target(raw, today):
     return None, None
 
 
-def answer_inline_query(iq_id, results, cache_time=10):
+def _answer_inline_worker(iq_id, results, cache_time):
     try:
         requests.post(f"{API}/answerInlineQuery", json={
             "inline_query_id": iq_id,
             "results": results,
             "cache_time": cache_time,
-            "is_personal": True,   # ответы зависят от группы пользователя
+            "is_personal": True,
         }, timeout=10)
     except Exception as e:
         print(f"answerInlineQuery err: {e}")
+
+
+def answer_inline_query(iq_id, results, cache_time=10):
+    _async(_answer_inline_worker, iq_id, results, cache_time)
 
 
 def _help_result():
@@ -290,11 +356,12 @@ def _help_result():
 
 
 def handle_inline(query):
+    t0 = time.perf_counter()
     print(f"[INLINE] user={query['from']['id']} q={query.get('query','')!r}")
     iq_id = query["id"]
     user_id = query["from"]["id"]
     raw = query.get("query", "")
-    group = get_group(user_id)
+    group = get_cached_data()
 
     # Нет группы — показываем ссылку на сайт
     if not group:
@@ -330,8 +397,8 @@ def handle_inline(query):
     day_label = DAYS_RU[target.weekday()]
     date_str = target.strftime("%d.%m")
     day_type = get_day_type(day_label)
-    times = _get_pair_times(day_type)
-    lessons = _get_lessons(group, day_label)
+    times = get_cached_data()
+    lessons = get_cached_data()
     text = _format_schedule(group, day_label, date_str, lessons, times)
 
     title = f"{mode_label} · {date_str} ({day_label})"
@@ -352,6 +419,8 @@ def handle_inline(query):
         _help_result(),
     ]
     answer_inline_query(iq_id, results)
+    t1 = time.perf_counter()
+    print(f"[INLINE] total={int((t1-t0)*1000)}ms group={group} q={raw!r}")
 
 def main():
     offset = 0
@@ -366,6 +435,7 @@ def main():
             ).json()
 
             for upd in r.get("result", []):
+                t = time.perf_counter()
                 offset = upd["update_id"] + 1
 
                 # ---- Обычные сообщения ----
@@ -391,7 +461,8 @@ def main():
                 # ---- Инлайн-режим ----
                 iq = upd.get("inline_query")
                 if iq:
-                    handle_inline(iq)                
+                    handle_inline(iq)      
+                print(f"[UPD] {upd.get('update_id')} took {int((time.perf_counter()-t)*1000)}ms")          
 
         except Exception as e:
             print(f"err: {e}")
