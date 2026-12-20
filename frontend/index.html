@@ -101,6 +101,10 @@
         .lesson-subject { display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-align: center; line-height: 1.3; padding: 0 5px; overflow-wrap: anywhere; }
         .lesson-room { display: flex; align-items: center; justify-content: center; }
         .room-badge { background: linear-gradient(135deg, var(--violet), var(--indigo)); padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; }
+        .lesson-subject.clickable { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.35); text-underline-offset: 4px; transition: opacity 0.2s ease; }
+        .lesson-subject.clickable:active { opacity: 0.6; }
+        .room-badge.clickable { cursor: pointer; transition: transform 0.2s ease; }
+        .room-badge.clickable:active { transform: scale(0.94); }
 
         /* ======= НОВОЕ: КАРТОЧКА СОБЫТИЯ (ВПР и т.п.) ======= */
         .event-card {
@@ -376,7 +380,7 @@
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text == null ? '' : String(text);
-            return div.innerHTML;
+            return div.innerHTML.replace(/"/g, '&quot;');
         }
 
         // ======= НОВОЕ: склонение слова "пара" =======
@@ -595,7 +599,9 @@
                 </div>
                 <div class="timer-hint" id="timerHint">Тапни по островку — переключишь таймер на глобальный</div>
                 <div class="status-wrap">
-                <div class="status-bar empty" id="statusBar">Загрузка...</div>
+                    <div class="status-bar empty" id="statusBar">Загрузка...</div>
+                    <div class="status-bar sub-status" id="subStatusBar" style="display:none"></div>
+                </div>
                 <div class="lessons" id="lessonsList"><div class="placeholder"><span class="spinner"></span></div></div>
                 <div id="snapshotControls"></div>
                 <div class="footer" id="footer">Обновлено: -</div>
@@ -607,7 +613,12 @@
                 renderGroupSelection();
             });
 
-            document.getElementById('btnSearch').addEventListener('click', renderSearch);
+            document.getElementById('btnSearch').addEventListener('click', () => renderSearch());
+            document.getElementById('lessonsList').addEventListener('click', (e) => {
+                const target = e.target.closest('[data-search-subject]');
+                if (!target) return;
+                openSubjectSearch(target.dataset.searchSubject);
+            });
             document.getElementById('statusBar').addEventListener('click', () => {
                 timerMode = timerMode === 'local' ? 'global' : 'local';
                 updateStatusBar();
@@ -734,9 +745,9 @@
                             <span>${escapeHtml(ts1)}</span>
                             <span>${escapeHtml(ts2)}</span>
                         </div>
-                        <div class="lesson-subject">${escapeHtml(lesson.subject)}</div>
+                        <div class="lesson-subject clickable" data-search-subject="${escapeHtml(lesson.subject)}">${escapeHtml(lesson.subject)}</div>
                         <div class="lesson-room">
-                            <div class="room-badge">${escapeHtml(lesson.room)}</div>
+                            <div class="room-badge clickable" data-search-subject="${escapeHtml(lesson.subject)}">${escapeHtml(lesson.room)}</div>
                         </div>
                     </div>
                 `;
@@ -1022,9 +1033,17 @@
             return data.message || 'Обновлено: -';
         }
 
+        function openSubjectSearch(subject) {
+            renderSearch({ subject, day: currentDay });
+        }
+
         // ===================== SCREEN 3: SEARCH =====================
-        function renderSearch() {
+        function renderSearch(prefill = null) {
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
+
+            const searchSubject = prefill && prefill.subject ? prefill.subject : '';
+            const searchDay = (prefill && prefill.day) || currentDay;
+            const subjectsTabActive = !!searchSubject;
 
             const app = document.getElementById('app');
             app.innerHTML = `
@@ -1034,18 +1053,18 @@
                     <button class="btn-back" id="btnBackFromSearch">\u2190</button>
                 </div>
                 <div class="tabs">
-                    <button class="tab active" data-tab="rooms">Аудитории</button>
-                    <button class="tab" data-tab="subjects">Предметы</button>
+                    <button class="tab ${subjectsTabActive ? '' : 'active'}" data-tab="rooms">Аудитории</button>
+                    <button class="tab ${subjectsTabActive ? 'active' : ''}" data-tab="subjects">Предметы</button>
                     <button class="tab" data-tab="teachers">Преподаватели</button>
                     <button class="tab" data-tab="bells">Звонки</button>
                     <button class="tab" data-tab="distance">Дистанты</button>
                 </div>
-                <div class="tab-content active" id="tab-rooms">
+                <div class="tab-content ${subjectsTabActive ? '' : 'active'}" id="tab-rooms">
                     <h2 class="tab-title">Свободные аудитории</h2>
                     <p class="tab-description">Показывает свободные кабинеты в указанное время</p>
                     <div class="form-group">
                         <label class="form-label">День</label>
-                        <select class="select-field" id="freeRoomsDay">${DAYS.map(d => `<option value="${d}" ${d === currentDay ? 'selected' : ''}>${d}</option>`).join('')}</select>
+                        <select class="select-field" id="freeRoomsDay">${DAYS.map(d => `<option value="${d}" ${d === searchDay ? 'selected' : ''}>${d}</option>`).join('')}</select>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Пара</label>
@@ -1054,16 +1073,16 @@
                     <button class="btn-primary" id="btnFindRooms">Найти свободные кабинеты</button>
                     <div id="roomsResult"></div>
                 </div>
-                <div class="tab-content" id="tab-subjects">
+                <div class="tab-content ${subjectsTabActive ? 'active' : ''}" id="tab-subjects">
                     <h2 class="tab-title">Поиск групп по предмету</h2>
                     <p class="tab-description">Показывает все группы, у которых есть указанный предмет или кабинет в выбранный день</p>
                     <div class="form-group">
                         <label class="form-label">Предмет (необязательно)</label>
-                        <input type="text" class="input-field" id="subjectName" placeholder="Например: Математика">
+                        <input type="text" class="input-field" id="subjectName" placeholder="Например: Математика" value="${escapeHtml(searchSubject)}">
                     </div>
                     <div class="form-group">
                         <label class="form-label">День</label>
-                        <select class="select-field" id="subjectDay">${DAYS.map(d => `<option value="${d}" ${d === currentDay ? 'selected' : ''}>${d}</option>`).join('')}</select>
+                        <select class="select-field" id="subjectDay">${DAYS.map(d => `<option value="${d}" ${d === searchDay ? 'selected' : ''}>${d}</option>`).join('')}</select>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Пара (необязательно)</label>
@@ -1161,7 +1180,7 @@
                 }
             });
 
-            document.getElementById('btnFindSubjects').addEventListener('click', async () => {
+            const runSubjectSearch = async () => {
                 const subject = document.getElementById('subjectName').value.trim();
                 const day = document.getElementById('subjectDay').value;
                 const pair = document.getElementById('subjectPair').value;
@@ -1208,7 +1227,9 @@
                 } catch (error) {
                     result.innerHTML = '<div class="placeholder">Ошибка загрузки</div>';
                 }
-            });
+            };
+            document.getElementById('btnFindSubjects').addEventListener('click', runSubjectSearch);
+            if (searchSubject) runSubjectSearch();
             // ======= ПРЕПОДАВАТЕЛИ: специальность -> предмет (опционально) -> таблица =======
             const specSelect = document.getElementById('teacherSpecialty');
             const subjSelect = document.getElementById('teacherSubject');
