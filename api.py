@@ -290,9 +290,10 @@ def get_combined_classes(
     """
     params = [day_week]
 
-    # Логика: (предмет ИЛИ кабинет) + день
-    # Если переданы оба - ищем по обоим через OR
-    # Если только один - ищем только по нему
+    # Логика: день + выбранные фильтры.
+    # Если переданы и предмет, и кабинет — сужаем поиск по обоим (AND):
+    # пара должна совпадать и по предмету, и по кабинету.
+    # Если передан только один — ищем только по нему.
 
     conditions = []
 
@@ -306,9 +307,9 @@ def get_combined_classes(
         conditions.append("room LIKE ?")
         params.append(f"%{room}%")
     
-    # Объединяем условия через OR
+    # Объединяем условия через AND
     if conditions:
-        query += " AND (" + " OR ".join(conditions) + ")"
+        query += " AND " + " AND ".join(conditions)
     
     # Добавляем опциональный фильтр по паре
     if pair_num is not None:
