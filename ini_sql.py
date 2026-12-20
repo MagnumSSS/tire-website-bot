@@ -1,5 +1,6 @@
 import sqlite3
 import snapshot
+import notifications
 from database import DATABASE
 
 def ini_db():
@@ -96,3 +97,5 @@ def ini_db():
 
         # Таблицы для прошлой версии расписания и временного парсинга
         snapshot.ensure_tables(conn)
+        # Таблица настроек уведомлений об изменениях
+        notifications.ensure_tables(conn)

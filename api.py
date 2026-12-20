@@ -3,6 +3,7 @@ from database import get_db
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 import snapshot
+import notifications
 
 from pydantic import BaseModel
 from typing import List
@@ -43,6 +44,7 @@ async def lifespan(app: FastAPI):
     conn = get_db()
     try:
         snapshot.ensure_tables(conn)
+        notifications.ensure_tables(conn)
     finally:
         conn.close()
     yield
@@ -98,6 +100,35 @@ def get_schedule(
         "group": group,
         "day": day,
         "lessons": [dict(row) for row in rows] # Превращаем Row в dict
+    }
+
+# Расписание группы на всю неделю (для режима «Неделя»)
+@app.get("/api/schedule_week")
+def get_schedule_week(group: str = Query(..., description="Название группы")):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT day_of_week, pair_number AS pair, subject, room
+        FROM schedule
+        WHERE group_name = ?
+        ORDER BY pair_number ASC
+    """, (group,))
+    rows = cursor.fetchall()
+    conn.close()
+
+    days = {day: [] for day in ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"]}
+    for row in rows:
+        day = row["day_of_week"]
+        if day in days:
+            days[day].append({
+                "pair": row["pair"],
+                "subject": row["subject"],
+                "room": row["room"],
+            })
+
+    return {
+        "group": group,
+        "days": days,
     }
 
 # Второй эндпоинт
@@ -568,6 +599,7 @@ from dotenv import load_dotenv
 # Безопасная загрузка токена
 load_dotenv('/opt/schedule/monitor.env')
 BOT_TOKEN = os.getenv('MONITOR_BOT_TOKEN')
+WEBAPP_URL = 'https://vibebunker.ru'
 
 try:
     from send_widget import generate_widget_html
@@ -628,21 +660,22 @@ def register_user(
     conn.commit()
     conn.close()
 
-    # 3. Шлём кнопку в чат ТОЛЬКО при первой регистрации или смене группы
-    #    (иначе бот будет спамить при каждом заходе на сайт)
+    # 3. Шлём сообщение в чат ТОЛЬКО при первой регистрации или смене группы
+    #    (иначе бот будет спамить при каждом заходе на сайт).
+    #    Кнопку «📅 Расписание» убрали (виджеты не работают) — заодно скрываем
+    #    старую reply-клавиатуру, если она осталась в чате.
     if BOT_TOKEN and old_group is None:
         try:
-            persistent_keyboard = {
-                "keyboard": [[{"text": "📅 Расписание"}]],
-                "resize_keyboard": True,
-                "is_persistent": True,
-            }
             tg_requests.post(
                 f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                 json={
                     "chat_id": user_id,
-                    "text": f"✅ Группа {group} сохранена. Жми кнопку внизу — пришлю расписание.",
-                    "reply_markup": persistent_keyboard,
+                    "text": (
+                        f"✅ Группа {group} сохранена.\n"
+                        f"Расписание можно открыть на сайте: {WEBAPP_URL}\n"
+                        "Уведомления об изменениях можно отключить на сайте."
+                    ),
+                    "reply_markup": {"remove_keyboard": True},
                 },
                 timeout=10,
             )
@@ -650,6 +683,29 @@ def register_user(
             print(f"register_user notify err: {e}")
 
     return {"ok": True}
+
+
+@app.get("/api/notifications")
+def get_notifications(user_id: int = Query(...)):
+    conn = get_db()
+    try:
+        enabled = notifications.get_notification_enabled(conn, user_id)
+    finally:
+        conn.close()
+    return {"enabled": enabled}
+
+
+@app.post("/api/notifications")
+def set_notifications(
+    user_id: int = Query(...),
+    enabled: bool = Query(...),
+):
+    conn = get_db()
+    try:
+        notifications.set_notification_enabled(conn, user_id, enabled)
+    finally:
+        conn.close()
+    return {"ok": True, "enabled": enabled}
 
 
 @app.get("/api/health")

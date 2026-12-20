@@ -98,13 +98,84 @@
         .lesson-time { display: flex; flex-direction: column; gap: 4px; }
         .lesson-time strong { font-size: 14px; font-weight: 700; }
         .lesson-time span { font-size: 12px; color: var(--muted); line-height: 1.3; }
-        .lesson-subject { display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-align: center; line-height: 1.3; padding: 0 5px; overflow-wrap: anywhere; }
+        .lesson-subject { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-align: center; line-height: 1.3; padding: 0 5px; overflow-wrap: anywhere; }
         .lesson-room { display: flex; align-items: center; justify-content: center; }
         .room-badge { background: linear-gradient(135deg, var(--violet), var(--indigo)); padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; }
-        .lesson-subject.clickable { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.35); text-underline-offset: 4px; transition: opacity 0.2s ease; }
-        .lesson-subject.clickable:active { opacity: 0.6; }
+        .lesson-subject.clickable, .week-lesson-subject.clickable { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.35); text-underline-offset: 4px; transition: opacity 0.2s ease; }
+        .lesson-subject.clickable:active, .week-lesson-subject.clickable:active { opacity: 0.6; }
         .room-badge.clickable { cursor: pointer; transition: transform 0.2s ease; }
         .room-badge.clickable:active { transform: scale(0.94); }
+
+        /* PINNED GROUP + VIEW TOGGLE */
+        .group-bar { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 25px; }
+        .group-bar .group-name { margin-bottom: 0; }
+        .btn-pin-group { width: 34px; height: 34px; border-radius: 50%; background: var(--glass); border: 1px solid var(--line); color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.25s ease; flex-shrink: 0; }
+        .btn-pin-group:active { transform: scale(0.92); }
+        .btn-pin-group.active { color: #ffd166; border-color: rgba(255,209,102,0.55); box-shadow: 0 0 15px rgba(255,209,102,0.18); }
+        .view-toggle { display: flex; gap: 6px; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 22px; }
+        .view-toggle-btn { flex: 1; height: 40px; border: none; background: transparent; color: var(--muted); border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.25s ease; }
+        .view-toggle-btn.active { background: linear-gradient(135deg, var(--pink), var(--violet)); color: var(--white); box-shadow: 0 0 18px rgba(255,51,102,0.25); }
+
+        /* QUICK GROUPS (PINNED / RECENT) */
+        .quick-groups { margin-bottom: 20px; }
+        .quick-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); text-align: center; margin-bottom: 10px; }
+        .quick-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .quick-chip { display: flex; align-items: center; gap: 2px; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 4px 8px 4px 4px; }
+        .quick-chip.pinned { border-color: rgba(255,209,102,0.4); }
+        .quick-pin { width: 26px; height: 26px; border: none; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 8px; }
+        .quick-pin.active { color: #ffd166; }
+        .quick-name { font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 2px; }
+
+        /* DIFF IN PREVIOUS VERSION */
+        .lesson.diff-changed { border-color: rgba(255,165,0,0.65); background: linear-gradient(135deg, rgba(255,165,0,0.13), rgba(255,51,102,0.09)); }
+        .lesson.diff-removed { border-color: rgba(255,71,87,0.55); background: rgba(255,71,87,0.08); }
+        .diff-note { font-size: 11px; font-weight: 600; color: #ffb86b; line-height: 1.35; }
+        .lesson.diff-removed .diff-note { color: #ff8a95; }
+        .diff-added-block { margin-top: 4px; background: rgba(46,204,113,0.08); border: 1px solid rgba(46,204,113,0.4); border-radius: 17px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .diff-added-title { font-size: 12px; font-weight: 700; color: #2ecc71; text-transform: uppercase; letter-spacing: 0.4px; }
+        .diff-added-item { font-size: 13px; color: var(--white); }
+        .diff-added-item .cell-muted { margin-top: 2px; }
+
+        /* WEEK VIEW */
+        .week-list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 25px; }
+        .week-day { background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; padding: 16px 18px; }
+        .week-day.today { border-color: rgba(255,51,102,0.5); box-shadow: 0 0 22px rgba(255,51,102,0.12); }
+        .week-day-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .week-day-name { font-size: 15px; font-weight: 700; }
+        .week-day-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--pink); }
+        .week-lesson { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+        .week-day-head + .week-lesson { border-top: none; }
+        .week-lesson-time { display: flex; flex-direction: column; gap: 2px; }
+        .week-lesson-time strong { font-size: 12px; font-weight: 700; }
+        .week-lesson-time span { font-size: 10px; color: var(--muted); line-height: 1.25; }
+        .week-lesson-subject { font-size: 13px; font-weight: 600; text-align: center; overflow-wrap: anywhere; padding: 0 2px; }
+        .week-lesson .room-badge { font-size: 12px; padding: 6px 10px; }
+        .week-empty { font-size: 13px; color: var(--muted); padding: 4px 0; }
+        .week-event { font-size: 13px; font-weight: 600; color: #ffb86b; padding: 8px 0; border-top: 1px solid var(--line); }
+        .week-day-head + .week-event { border-top: none; }
+
+        /* BELLS LIVE HIGHLIGHT */
+        .bells-summary { margin-top: 20px; padding: 12px 15px; border-radius: 14px; background: rgba(255,51,102,0.12); border: 1px solid rgba(255,51,102,0.4); font-size: 13px; font-weight: 600; line-height: 1.45; text-align: center; }
+        .results-table tr.bells-current td { background: rgba(255,51,102,0.16); }
+        .results-table tr.bells-current td:first-child { box-shadow: inset 3px 0 0 var(--pink); }
+        .results-table tr.bells-next td { background: rgba(255,165,0,0.10); }
+        .results-table tr.bells-next td:first-child { box-shadow: inset 3px 0 0 #ffa500; }
+        .bells-badge { display: inline-block; margin-top: 4px; font-size: 10px; line-height: 1.2; padding: 3px 7px; border-radius: 999px; font-weight: 700; }
+        .bells-badge.current { background: var(--pink); color: var(--white); }
+        .bells-badge.next { background: rgba(255,165,0,0.22); color: #ffb86b; border: 1px solid rgba(255,165,0,0.45); }
+
+        /* NOTIFICATIONS TOGGLE */
+        .notify-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; background: var(--glass); border: 1px solid var(--line); border-radius: 17px; padding: 15px 18px; margin-top: 10px; }
+        .notify-title { font-size: 14px; font-weight: 600; }
+        .notify-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+        .notify-switch { width: 48px; height: 28px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); position: relative; cursor: pointer; transition: all 0.25s ease; flex-shrink: 0; padding: 0; }
+        .notify-switch .notify-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: all 0.25s ease; }
+        .notify-switch.active { background: linear-gradient(135deg, var(--pink), var(--violet)); border-color: transparent; }
+        .notify-switch.active .notify-knob { left: 23px; background: var(--white); }
+
+        /* SEARCH RESULT GROUP LINK */
+        .group-link { color: var(--white); font-weight: 700; text-decoration: underline dotted rgba(255,255,255,0.45); text-underline-offset: 3px; cursor: pointer; background: transparent; border: none; padding: 0; font-family: inherit; font-size: inherit; }
+        .group-link:active { opacity: 0.6; }
 
         /* ======= НОВОЕ: КАРТОЧКА СОБЫТИЯ (ВПР и т.п.) ======= */
         .event-card {
@@ -356,6 +427,13 @@
         let isViewingSnapshot = false; // смотрим ли мы сейчас снапшот
         let lastUpdateData = null;     // сырой ответ /api/last_update
         let timerMode = 'local';       // 'local' | 'global' — переключается тапом по островку
+        let scheduleViewMode = localStorage.getItem('scheduleViewMode') === 'week' ? 'week' : 'day';
+        let pairTimesCache = {};       // day_type -> times
+        let weekCache = { group: null, days: null, times: null };
+        let bellsInterval = null;
+        let bellsState = null;
+        let notifyUserId = null;
+        let notificationsEnabled = true;
 
         // ===================== TELEGRAM INIT =====================
         if (window.Telegram && window.Telegram.WebApp) {
@@ -416,6 +494,106 @@
             return `${dd}.${mm} ${hh}:${min}`;
         }
 
+        // ======= Закреплённые и недавние группы (localStorage) =======
+        const LS_PINNED_GROUPS = 'pinnedGroups';
+        const LS_RECENT_GROUPS = 'recentGroups';
+
+        function readGroupList(key) {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+                return Array.isArray(parsed) ? parsed.filter(g => typeof g === 'string' && g) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeGroupList(key, list) {
+            localStorage.setItem(key, JSON.stringify(list));
+        }
+
+        function getPinnedGroups() { return readGroupList(LS_PINNED_GROUPS); }
+        function getRecentGroups() { return readGroupList(LS_RECENT_GROUPS); }
+
+        function rememberGroup(groupName) {
+            if (!groupName) return;
+            const recent = getRecentGroups().filter(g => g !== groupName);
+            recent.unshift(groupName);
+            writeGroupList(LS_RECENT_GROUPS, recent.slice(0, 6));
+        }
+
+        function isGroupPinned(groupName) {
+            return getPinnedGroups().includes(groupName);
+        }
+
+        function togglePinnedGroup(groupName) {
+            if (!groupName) return false;
+            const pinned = getPinnedGroups();
+            const idx = pinned.indexOf(groupName);
+            if (idx === -1) {
+                pinned.push(groupName);
+            } else {
+                pinned.splice(idx, 1);
+            }
+            writeGroupList(LS_PINNED_GROUPS, pinned);
+            return idx === -1;
+        }
+
+        function openGroup(groupName, day) {
+            if (!groupName) return;
+            currentGroup = groupName;
+            localStorage.setItem('selectedGroup', groupName);
+            rememberGroup(groupName);
+            if (day && DAYS.includes(day)) currentDay = day;
+            renderSchedule();
+        }
+
+        // ======= Сравнение текущего и прошлого расписания по парам =======
+        function diffByPair(oldLessons, newLessons) {
+            const oldMap = new Map((oldLessons || []).map(l => [l.pair, l]));
+            const newMap = new Map((newLessons || []).map(l => [l.pair, l]));
+            const changes = [];
+            oldMap.forEach((oldL, pair) => {
+                const newL = newMap.get(pair);
+                if (!newL) {
+                    changes.push({ pair, type: 'removed', oldLesson: oldL });
+                } else if ((oldL.subject || '') !== (newL.subject || '') || (oldL.room || '') !== (newL.room || '')) {
+                    changes.push({ pair, type: 'changed', oldLesson: oldL, newLesson: newL });
+                }
+            });
+            newMap.forEach((newL, pair) => {
+                if (!oldMap.has(pair)) {
+                    changes.push({ pair, type: 'added', newLesson: newL });
+                }
+            });
+            return changes.sort((a, b) => a.pair - b.pair);
+        }
+
+        function describeDiffNote(change) {
+            if (change.type === 'removed') return 'Сейчас: пары нет';
+            const oldL = change.oldLesson;
+            const newL = change.newLesson;
+            if (!oldL || !newL) return '';
+            const subjectChanged = (oldL.subject || '') !== (newL.subject || '');
+            const roomChanged = (oldL.room || '') !== (newL.room || '');
+            if (subjectChanged && roomChanged) return `Сейчас: ${newL.subject || '—'} · каб. ${newL.room || '—'}`;
+            if (subjectChanged) return `Сейчас: ${newL.subject || '—'}`;
+            if (roomChanged) return `Сейчас: каб. ${newL.room || '—'}`;
+            return '';
+        }
+
+        async function fetchPairTimesForDayType(dayType) {
+            if (pairTimesCache[dayType]) return pairTimesCache[dayType];
+            try {
+                const response = await fetch(`${API_BASE}/api/pair_times?day_type=${encodeURIComponent(dayType)}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    pairTimesCache[dayType] = data.times || {};
+                    return pairTimesCache[dayType];
+                }
+            } catch (error) { console.error(error); }
+            return {};
+        }
+
         // ======= НОВОЕ: парсинг события типа "ВПР 12:30" =======
         function parseEvent(subject) {
             if (!subject) return { isEvent: false };
@@ -472,8 +650,50 @@
             }, { passive: false });
         }
 
+        function renderQuickGroups() {
+            const wrap = document.getElementById('quickGroupsWrap');
+            if (!wrap) return;
+            const pinned = getPinnedGroups();
+            const recent = getRecentGroups().filter(g => !pinned.includes(g));
+            const all = [...pinned, ...recent];
+            if (all.length === 0) {
+                wrap.innerHTML = '';
+                return;
+            }
+            wrap.innerHTML = `
+                <div class="quick-groups">
+                    <div class="quick-title">Мои группы</div>
+                    <div class="quick-chips">
+                        ${all.map(g => {
+                            const isPinned = pinned.includes(g);
+                            return `
+                                <div class="quick-chip ${isPinned ? 'pinned' : ''}" data-quick-group="${escapeHtml(g)}">
+                                    <button class="quick-pin ${isPinned ? 'active' : ''}" data-pin-group="${escapeHtml(g)}" aria-label="${isPinned ? 'Открепить группу' : 'Закрепить группу'}">${isPinned ? '\u2605' : '\u2606'}</button>
+                                    <span class="quick-name">${escapeHtml(g)}</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            wrap.onclick = (e) => {
+                const pinBtn = e.target.closest('[data-pin-group]');
+                if (pinBtn) {
+                    e.stopPropagation();
+                    togglePinnedGroup(pinBtn.dataset.pinGroup);
+                    renderQuickGroups();
+                    return;
+                }
+                const chip = e.target.closest('[data-quick-group]');
+                if (chip) openGroup(chip.dataset.quickGroup);
+            };
+        }
+
         // ===================== SCREEN 1: GROUP SELECTION =====================
         function renderGroupSelection() {
+            if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
+            clearBellsInterval();
             isViewingSnapshot = false;
             snapshotLessons = null;
             snapshotCapturedAt = null;
@@ -487,12 +707,14 @@
                         <h1 class="header-title">Расписание</h1>
                         <div class="header-spacer"></div>
                     </div>
+                    <div id="quickGroupsWrap"></div>
                     <div class="input-group">
                         <input type="text" class="input-field" id="groupInput" placeholder="Введите название группы..." autocomplete="off">
                         <div class="dropdown" id="groupDropdown"></div>
                     </div>
                 </div>
             `;
+            renderQuickGroups();
 
             const input = document.getElementById('groupInput');
             const dropdown = document.getElementById('groupDropdown');
@@ -518,9 +740,7 @@
             dropdown.addEventListener('click', (e) => {
                 const item = e.target.closest('.dropdown-item');
                 if (item && item.dataset.group) {
-                    localStorage.setItem('selectedGroup', item.dataset.group);
-                    currentGroup = item.dataset.group;
-                    renderSchedule();
+                    openGroup(item.dataset.group);
                 }
             });
 
@@ -528,9 +748,7 @@
                 if (e.key !== 'Enter') return;
                 if (input.value.trim() === EGG_CODE) { renderEasterEgg(); return; }
                 if (groups.includes(input.value.trim())) {
-                    localStorage.setItem('selectedGroup', input.value.trim());
-                    currentGroup = input.value.trim();
-                    renderSchedule();
+                    openGroup(input.value.trim());
                 }
             });
 
@@ -579,10 +797,16 @@
         // ===================== SCREEN 2: SCHEDULE =====================
         function renderSchedule() {
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
+            clearBellsInterval();
             isViewingSnapshot = false;
             snapshotLessons = null;
             snapshotCapturedAt = null;
             hasChanges = false;
+            weekCache = { group: null, days: null, times: null };
+            notifyUserId = null;
+            if (currentGroup) rememberGroup(currentGroup);
+
+            const pinned = isGroupPinned(currentGroup);
             const app = document.getElementById('app');
             app.innerHTML = `
                 <div class="header">
@@ -590,21 +814,42 @@
                     <h1 class="header-title">Расписание</h1>
                     <button class="btn-search" id="btnSearch">\u2315</button>
                 </div>
-                <div class="group-name">${escapeHtml(currentGroup)}</div>
-                <div class="day-picker">
-                    <div class="day-frame"></div>
-                    <div class="day-scroll" id="dayScroll">
-                        ${DAYS.map(day => `<div class="day-item ${day === currentDay ? 'active' : ''}" data-day="${day}">${day}</div>`).join('')}
+                <div class="group-bar">
+                    <div class="group-name">${escapeHtml(currentGroup)}</div>
+                    <button class="btn-pin-group ${pinned ? 'active' : ''}" id="btnPinGroup" title="${pinned ? 'Открепить группу' : 'Закрепить группу'}" aria-label="${pinned ? 'Открепить группу' : 'Закрепить группу'}">${pinned ? '\u2605' : '\u2606'}</button>
+                </div>
+                <div class="view-toggle" id="viewToggle">
+                    <button class="view-toggle-btn ${scheduleViewMode === 'day' ? 'active' : ''}" data-view="day">День</button>
+                    <button class="view-toggle-btn ${scheduleViewMode === 'week' ? 'active' : ''}" data-view="week">Неделя</button>
+                </div>
+                <div id="dayView">
+                    <div class="day-picker">
+                        <div class="day-frame"></div>
+                        <div class="day-scroll" id="dayScroll">
+                            ${DAYS.map(day => `<div class="day-item ${day === currentDay ? 'active' : ''}" data-day="${day}">${day}</div>`).join('')}
+                        </div>
                     </div>
+                    <div class="timer-hint" id="timerHint">Тапни по островку — переключишь таймер на глобальный</div>
+                    <div class="status-wrap">
+                        <div class="status-bar empty" id="statusBar">Загрузка...</div>
+                        <div class="status-bar sub-status" id="subStatusBar" style="display:none"></div>
+                    </div>
+                    <div class="lessons" id="lessonsList"><div class="placeholder"><span class="spinner"></span></div></div>
+                    <div id="snapshotControls"></div>
                 </div>
-                <div class="timer-hint" id="timerHint">Тапни по островку — переключишь таймер на глобальный</div>
-                <div class="status-wrap">
-                    <div class="status-bar empty" id="statusBar">Загрузка...</div>
-                    <div class="status-bar sub-status" id="subStatusBar" style="display:none"></div>
+                <div id="weekView" style="display:none">
+                    <div id="weekList"><div class="placeholder"><span class="spinner"></span></div></div>
                 </div>
-                <div class="lessons" id="lessonsList"><div class="placeholder"><span class="spinner"></span></div></div>
-                <div id="snapshotControls"></div>
                 <div class="footer" id="footer">Обновлено: -</div>
+                <div class="notify-row" id="notifyRow" style="display:none">
+                    <div class="notify-info">
+                        <div class="notify-title">\ud83d\udd14 Уведомления об изменениях</div>
+                        <div class="notify-sub">Присылать в Telegram, если расписание изменилось</div>
+                    </div>
+                    <button class="notify-switch" id="notifyToggle" role="switch" aria-checked="false" aria-label="Уведомления об изменениях">
+                        <span class="notify-knob"></span>
+                    </button>
+                </div>
             `;
 
             document.getElementById('btnBack').addEventListener('click', () => {
@@ -613,12 +858,27 @@
                 renderGroupSelection();
             });
 
+            document.getElementById('btnPinGroup').addEventListener('click', () => {
+                const nowPinned = togglePinnedGroup(currentGroup);
+                const btn = document.getElementById('btnPinGroup');
+                if (btn) {
+                    btn.classList.toggle('active', nowPinned);
+                    btn.textContent = nowPinned ? '\u2605' : '\u2606';
+                    btn.title = nowPinned ? 'Открепить группу' : 'Закрепить группу';
+                    btn.setAttribute('aria-label', btn.title);
+                }
+            });
+
             document.getElementById('btnSearch').addEventListener('click', () => renderSearch());
-            document.getElementById('lessonsList').addEventListener('click', (e) => {
+
+            const handleSubjectClick = (e) => {
                 const target = e.target.closest('[data-search-subject]');
                 if (!target) return;
-                openSubjectSearch(target.dataset.searchSubject);
-            });
+                openSubjectSearch(target.dataset.searchSubject, target.dataset.searchDay || currentDay);
+            };
+            document.getElementById('lessonsList').addEventListener('click', handleSubjectClick);
+            document.getElementById('weekList').addEventListener('click', handleSubjectClick);
+
             document.getElementById('statusBar').addEventListener('click', () => {
                 timerMode = timerMode === 'local' ? 'global' : 'local';
                 updateStatusBar();
@@ -627,13 +887,14 @@
             const dayScroll = document.getElementById('dayScroll');
             enableFreeScroll(dayScroll);
 
-            setTimeout(() => {
+            const centerActiveDay = () => {
                 const activeDay = dayScroll.querySelector('.day-item.active');
                 if (activeDay) {
                     const sl = activeDay.offsetLeft - (dayScroll.offsetWidth - activeDay.offsetWidth) / 2;
                     dayScroll.scrollTo({ left: sl, behavior: 'auto' });
                 }
-            }, 150);
+            };
+            setTimeout(centerActiveDay, 150);
 
             let scrollTimeout;
             dayScroll.addEventListener('scroll', () => {
@@ -656,15 +917,176 @@
                     }
                 }, 100);
             });
+
+            const dayView = document.getElementById('dayView');
+            const weekView = document.getElementById('weekView');
+            const applyView = () => {
+                document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.view === scheduleViewMode);
+                });
+                if (scheduleViewMode === 'week') {
+                    dayView.style.display = 'none';
+                    weekView.style.display = 'block';
+                    if (isViewingSnapshot) {
+                        isViewingSnapshot = false;
+                        snapshotLessons = null;
+                        snapshotCapturedAt = null;
+                        renderLessons();
+                        renderSnapshotControls();
+                    }
+                    loadWeekSchedule();
+                } else {
+                    dayView.style.display = 'block';
+                    weekView.style.display = 'none';
+                    setTimeout(centerActiveDay, 50);
+                }
+            };
+            document.getElementById('viewToggle').addEventListener('click', (e) => {
+                const btn = e.target.closest('.view-toggle-btn');
+                if (!btn || btn.dataset.view === scheduleViewMode) return;
+                scheduleViewMode = btn.dataset.view;
+                localStorage.setItem('scheduleViewMode', scheduleViewMode);
+                applyView();
+            });
+
+            const notifyToggle = document.getElementById('notifyToggle');
+            notifyToggle.addEventListener('click', async () => {
+                if (!notifyUserId) return;
+                const next = !notificationsEnabled;
+                notificationsEnabled = next;
+                updateNotifyToggle();
+                try {
+                    const res = await fetch(`${API_BASE}/api/notifications?user_id=${notifyUserId}&enabled=${next}`, { method: 'POST' });
+                    if (!res.ok) throw new Error('notifications toggle failed');
+                    const data = await res.json();
+                    notificationsEnabled = !!data.enabled;
+                } catch (error) {
+                    notificationsEnabled = !next;
+                }
+                updateNotifyToggle();
+            });
+
             if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe.user) {
                 const tgUser = window.Telegram.WebApp.initDataUnsafe.user.id;
                 fetch(`${API_BASE}/api/register_user?user_id=${tgUser}&group=${encodeURIComponent(currentGroup)}`, { method: 'POST' })
                     .catch(() => {});
+                initNotifications(tgUser);
             }
             loadFull();
             loadLastUpdate();
+            applyView();
 
             statusInterval = setInterval(updateStatusBar, 30000);
+        }
+
+        async function initNotifications(userId) {
+            notifyUserId = userId;
+            const row = document.getElementById('notifyRow');
+            if (row) row.style.display = 'flex';
+            try {
+                const res = await fetch(`${API_BASE}/api/notifications?user_id=${userId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    notificationsEnabled = !!data.enabled;
+                }
+            } catch (error) {
+                notificationsEnabled = true;
+            }
+            updateNotifyToggle();
+        }
+
+        function updateNotifyToggle() {
+            const btn = document.getElementById('notifyToggle');
+            if (!btn) return;
+            btn.classList.toggle('active', notificationsEnabled);
+            btn.setAttribute('aria-checked', notificationsEnabled ? 'true' : 'false');
+        }
+
+        async function loadWeekSchedule() {
+            const weekList = document.getElementById('weekList');
+            if (!weekList) return;
+            if (weekCache.group === currentGroup && weekCache.days) {
+                renderWeek(weekList, weekCache.days, weekCache.times);
+                return;
+            }
+            const requestedGroup = currentGroup;
+            weekList.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
+            const dayTypes = ['monday', 'weekday', 'saturday'];
+            const [weekRes, ...timesRes] = await Promise.allSettled([
+                fetch(`${API_BASE}/api/schedule_week?group=${encodeURIComponent(requestedGroup)}`),
+                ...dayTypes.map(dt => fetchPairTimesForDayType(dt)),
+            ]);
+
+            let days = null;
+            if (weekRes.status === 'fulfilled' && weekRes.value.ok) {
+                try {
+                    const data = await weekRes.value.json();
+                    days = data.days || null;
+                } catch (e) { days = null; }
+            }
+
+            const times = {};
+            dayTypes.forEach((dt, idx) => {
+                const r = timesRes[idx];
+                times[dt] = r.status === 'fulfilled' && r.value ? r.value : {};
+            });
+
+            if (currentGroup !== requestedGroup) {
+                // группа успела смениться, пока грузили
+                return;
+            }
+            weekCache = { group: requestedGroup, days, times };
+            if (!days) {
+                weekList.innerHTML = '<div class="placeholder">Не удалось загрузить расписание на неделю</div>';
+                return;
+            }
+            renderWeek(weekList, days, times);
+        }
+
+        function renderWeek(container, days, timesByType) {
+            const today = getCurrentDay();
+            let html = '<div class="week-list">';
+            DAYS.forEach(day => {
+                const lessons = days[day] || [];
+                const dayType = DAY_TYPES[day] || 'weekday';
+                const times = timesByType[dayType] || {};
+                const { normal, events } = processLessons(lessons);
+                const isToday = day === today;
+                html += `
+                    <div class="week-day ${isToday ? 'today' : ''}">
+                        <div class="week-day-head">
+                            <div class="week-day-name">${day}</div>
+                            ${isToday ? '<div class="week-day-badge">сегодня</div>' : ''}
+                        </div>
+                `;
+                if (lessons.length === 0) {
+                    html += '<div class="week-empty">Пар нет</div>';
+                } else {
+                    events.forEach(ev => {
+                        const roomsStr = ev.rooms.size > 0 ? ` · каб. ${Array.from(ev.rooms).join(', ')}` : '';
+                        html += `<div class="week-event">\u26a1 ${escapeHtml(ev.name)} с ${escapeHtml(ev.time)}${escapeHtml(roomsStr)}</div>`;
+                    });
+                    normal.forEach(lesson => {
+                        const halves = times[lesson.pair] || [];
+                        const first = halves[0] || {};
+                        const last = halves[halves.length - 1] || {};
+                        const timeStr = first.start && last.end ? `${first.start}\u2013${last.end}` : '\u2014';
+                        html += `
+                            <div class="week-lesson">
+                                <div class="week-lesson-time">
+                                    <strong>${lesson.pair} пара</strong>
+                                    <span>${escapeHtml(timeStr)}</span>
+                                </div>
+                                <div class="week-lesson-subject clickable" data-search-subject="${escapeHtml(lesson.subject)}" data-search-day="${day}">${escapeHtml(lesson.subject)}</div>
+                                <div class="room-badge clickable" data-search-subject="${escapeHtml(lesson.subject)}" data-search-day="${day}">${escapeHtml(lesson.room)}</div>
+                            </div>
+                        `;
+                    });
+                }
+                html += '</div>';
+            });
+            html += '</div>';
+            container.innerHTML = html;
         }
 
         // ======= НОВОЕ: загружаем всё сразу (пары + has_changes) параллельно =======
@@ -706,15 +1128,26 @@
         function renderLessons() {
             const list = document.getElementById('lessonsList');
             const lessonsToShow = isViewingSnapshot ? (snapshotLessons || []) : currentLessons;
+            const diff = isViewingSnapshot ? diffByPair(snapshotLessons || [], currentLessons || []) : [];
+            const added = diff.filter(c => c.type === 'added');
 
-            if (!lessonsToShow || lessonsToShow.length === 0) {
+            if ((!lessonsToShow || lessonsToShow.length === 0) && added.length === 0) {
                 list.innerHTML = '<div class="placeholder">На этот день пар нет</div>';
                 return;
             }
 
-            const { normal, events } = processLessons(lessonsToShow);
+            const oldChangesByPair = new Map();
+            diff.forEach(c => {
+                if (c.type === 'changed' || c.type === 'removed') oldChangesByPair.set(c.pair, c);
+            });
+
+            const { normal, events } = processLessons(lessonsToShow || []);
 
             let html = '';
+
+            if (!lessonsToShow || lessonsToShow.length === 0) {
+                html += '<div class="placeholder">В прошлой версии на этот день пар не было</div>';
+            }
 
             // События (одна карточка на всё мероприятие)
             events.forEach(ev => {
@@ -738,20 +1171,45 @@
                 // Подсвечиваем текущую пару только когда НЕ смотрим снапшот
                 const isCurrent = !isViewingSnapshot && checkCurrentLesson(lesson.pair);
 
+                const change = isViewingSnapshot ? oldChangesByPair.get(lesson.pair) : null;
+                const diffNote = change ? describeDiffNote(change) : '';
+                const diffClass = change ? (change.type === 'removed' ? 'diff-removed' : 'diff-changed') : '';
+
                 html += `
-                    <div class="lesson ${isCurrent ? 'current' : ''}">
+                    <div class="lesson ${isCurrent ? 'current' : ''} ${diffClass}">
                         <div class="lesson-time">
                             <strong>${lesson.pair} пара</strong>
                             <span>${escapeHtml(ts1)}</span>
                             <span>${escapeHtml(ts2)}</span>
                         </div>
-                        <div class="lesson-subject clickable" data-search-subject="${escapeHtml(lesson.subject)}">${escapeHtml(lesson.subject)}</div>
+                        <div class="lesson-subject clickable" data-search-subject="${escapeHtml(lesson.subject)}" data-search-day="${currentDay}">
+                            <span>${escapeHtml(lesson.subject)}</span>
+                            ${diffNote ? `<span class="diff-note">${escapeHtml(diffNote)}</span>` : ''}
+                        </div>
                         <div class="lesson-room">
-                            <div class="room-badge clickable" data-search-subject="${escapeHtml(lesson.subject)}">${escapeHtml(lesson.room)}</div>
+                            <div class="room-badge clickable" data-search-subject="${escapeHtml(lesson.subject)}" data-search-day="${currentDay}">${escapeHtml(lesson.room)}</div>
                         </div>
                     </div>
                 `;
             });
+
+            // Пары, которых в прошлой версии не было, но они есть сейчас
+            if (isViewingSnapshot && added.length > 0) {
+                html += `
+                    <div class="diff-added-block">
+                        <div class="diff-added-title">Добавлено в текущей версии</div>
+                        ${added.map(c => {
+                            const l = c.newLesson;
+                            return `
+                                <div class="diff-added-item">
+                                    <strong>${c.pair} пара</strong> · ${escapeHtml(l.subject)}
+                                    ${l.room ? `<span class="cell-muted">Кабинет: ${escapeHtml(l.room)}</span>` : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
 
             list.innerHTML = html;
         }
@@ -762,11 +1220,12 @@
             if (!container) return;
 
             if (isViewingSnapshot) {
-                // Смотрим снапшот — кнопка возврата
+                // Смотрим снапшот — кнопка возврата + сколько пар изменилось
                 const capturedLabel = formatSnapshotDate(snapshotCapturedAt);
+                const diffCount = diffByPair(snapshotLessons || [], currentLessons || []).length;
                 container.innerHTML = `
                     <div class="snapshot-section">
-                        <div class="snapshot-banner">Показана предыдущая версия расписания${capturedLabel ? ` (от ${capturedLabel})` : ''}</div>
+                        <div class="snapshot-banner">Показана предыдущая версия расписания${capturedLabel ? ` (от ${capturedLabel})` : ''}${diffCount ? ` · изменений: ${diffCount}` : ''}</div>
                         <button class="btn-snapshot" id="btnShowCurrent">Вернуться к текущему</button>
                     </div>
                 `;
@@ -975,14 +1434,8 @@
         }
 
         async function loadPairTimes() {
-            try {
-                const dayType = DAY_TYPES[currentDay] || 'weekday';
-                const response = await fetch(`${API_BASE}/api/pair_times?day_type=${dayType}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    pairTimes = data.times || {};
-                }
-            } catch (error) { console.error(error); }
+            const dayType = DAY_TYPES[currentDay] || 'weekday';
+            pairTimes = await fetchPairTimesForDayType(dayType);
         }
 
 
@@ -1033,13 +1486,158 @@
             return data.message || 'Обновлено: -';
         }
 
-        function openSubjectSearch(subject) {
-            renderSearch({ subject, day: currentDay });
+        function openSubjectSearch(subject, day) {
+            renderSearch({ subject, day: day || currentDay });
+        }
+
+        // ======= ЗВОНКИ: подсветка текущей/следующей пары и таймер =======
+        function clearBellsInterval() {
+            if (bellsInterval) { clearInterval(bellsInterval); bellsInterval = null; }
+            bellsState = null;
+        }
+
+        function dedupeHalves(halves) {
+            const seen = new Set();
+            return (halves || []).filter(h => {
+                const key = `${h.start}-${h.end}`;
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+        }
+
+        function getBellsCurrentDetail(info, now) {
+            if (!info) return null;
+            for (let i = 0; i < info.halves.length; i++) {
+                const h = info.halves[i];
+                if (now >= h.start && now < h.end) {
+                    const label = info.halves.length > 1
+                        ? (i === 0 ? '1-й половинки' : '2-й половинки')
+                        : 'пары';
+                    return {
+                        badge: `сейчас · до ${fmtClock(h.end)}`,
+                        summary: `Сейчас ${info.pair}-я пара · до конца ${label} ${fmtDur(h.end - now)} (до ${fmtClock(h.end)})`
+                    };
+                }
+            }
+            if (info.halves.length > 1 && now >= info.halves[0].end && now < info.halves[1].start) {
+                const start2 = info.halves[1].start;
+                return {
+                    badge: `перемена · 2-я в ${fmtClock(start2)}`,
+                    summary: `Сейчас ${info.pair}-я пара · перемена внутри пары, 2-я половинка через ${fmtDur(start2 - now)} (в ${fmtClock(start2)})`
+                };
+            }
+            return null;
+        }
+
+        function renderBells(dayType, times) {
+            const result = document.getElementById('bellsResult');
+            if (!result) return;
+            const keys = Object.keys(times || {}).map(Number).sort((a, b) => a - b);
+            if (keys.length === 0) {
+                result.innerHTML = '<div class="placeholder">Звонков для этого дня нет</div>';
+                return;
+            }
+
+            const pairInfos = keys.map(k => {
+                const halves = dedupeHalves(times[k]).map(h => ({
+                    start: minutes(h.start),
+                    end: minutes(h.end),
+                    startStr: h.start,
+                    endStr: h.end,
+                })).filter(h => h.end > h.start).sort((a, b) => a.start - b.start);
+                if (halves.length === 0) return null;
+                return {
+                    pair: k,
+                    halves,
+                    start: halves[0].start,
+                    end: halves[halves.length - 1].end,
+                };
+            }).filter(Boolean);
+
+            if (pairInfos.length === 0) {
+                result.innerHTML = '<div class="placeholder">Звонков для этого дня нет</div>';
+                return;
+            }
+
+            const today = getCurrentDay();
+            const isTodayType = !!today && DAY_TYPES[today] === dayType;
+            const now = new Date().getHours() * 60 + new Date().getMinutes();
+
+            let current = null;
+            let next = null;
+            if (isTodayType) {
+                pairInfos.forEach(info => {
+                    if (now >= info.start && now < info.end) current = info;
+                    if (!next && info.start > now) next = info;
+                });
+            }
+            const detail = getBellsCurrentDetail(current, now);
+
+            let summaryHtml = '';
+            if (isTodayType) {
+                let summaryText = '';
+                if (current && detail) {
+                    summaryText = detail.summary;
+                    summaryText += next
+                        ? ` · следующая ${next.pair}-я пара в ${fmtClock(next.start)}`
+                        : ' · дальше пар нет';
+                } else if (next) {
+                    summaryText = `Сейчас пар нет · следующая ${next.pair}-я пара через ${fmtDur(next.start - now)} (в ${fmtClock(next.start)})`;
+                } else {
+                    const lastInfo = pairInfos[pairInfos.length - 1];
+                    summaryText = `Пары закончились в ${fmtClock(lastInfo.end)}`;
+                }
+                summaryHtml = `<div class="bells-summary">${escapeHtml(summaryText)}</div>`;
+            }
+
+            const rows = pairInfos.map(info => {
+                const fmt = (h) => h ? `${h.startStr}\u2013${h.endStr}` : '\u2014';
+                const isCurrent = isTodayType && current && current.pair === info.pair;
+                const isNext = isTodayType && next && next.pair === info.pair;
+                let badge = '';
+                if (isCurrent && detail) {
+                    badge = `<span class="bells-badge current">${escapeHtml(detail.badge)}</span>`;
+                } else if (isNext) {
+                    badge = `<span class="bells-badge next">следующая · через ${escapeHtml(fmtDur(next.start - now))}</span>`;
+                }
+                return `
+                    <tr class="${isCurrent ? 'bells-current' : ''} ${isNext ? 'bells-next' : ''}">
+                        <td><strong>${info.pair}</strong>${badge}</td>
+                        <td>${fmt(info.halves[0])}</td>
+                        <td>${fmt(info.halves[1])}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            result.innerHTML = `
+                ${summaryHtml}
+                <div class="results-table">
+                    <table>
+                        <thead><tr><th>Пара</th><th>1-я половинка</th><th>2-я половинка</th></tr></thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderBellsWithTimer(dayType, times) {
+            clearBellsInterval();
+            bellsState = { dayType, times };
+            renderBells(dayType, times);
+            const today = getCurrentDay();
+            if (today && DAY_TYPES[today] === dayType) {
+                bellsInterval = setInterval(() => {
+                    if (!document.getElementById('bellsResult')) { clearBellsInterval(); return; }
+                    if (bellsState) renderBells(bellsState.dayType, bellsState.times);
+                }, 15000);
+            }
         }
 
         // ===================== SCREEN 3: SEARCH =====================
         function renderSearch(prefill = null) {
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
+            clearBellsInterval();
 
             const searchSubject = prefill && prefill.subject ? prefill.subject : '';
             const searchDay = (prefill && prefill.day) || currentDay;
@@ -1159,6 +1757,10 @@
                     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
                     tab.classList.add('active');
                     document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+                    if (tab.dataset.tab === 'bells') {
+                        const result = document.getElementById('bellsResult');
+                        if (result && !result.dataset.loaded) document.getElementById('btnFindBells').click();
+                    }
                 });
             });
 
@@ -1212,7 +1814,7 @@
                                     <tbody>
                                         ${data.groups.map(g => `
                                             <tr>
-                                                <td><strong>${escapeHtml(g.group_name)}</strong></td>
+                                                <td><button class="group-link" data-open-group="${escapeHtml(g.group_name)}" data-open-day="${escapeHtml(g.day_of_week)}">${escapeHtml(g.group_name)}</button></td>
                                                 <td>${escapeHtml(g.day_of_week)}</td>
                                                 <td>${g.pair_number}</td>
                                                 <td>${escapeHtml(g.subject)}</td>
@@ -1229,6 +1831,13 @@
                 }
             };
             document.getElementById('btnFindSubjects').addEventListener('click', runSubjectSearch);
+            document.getElementById('subjectsResult').addEventListener('click', (e) => {
+                const link = e.target.closest('[data-open-group]');
+                if (!link) return;
+                scheduleViewMode = 'day';
+                localStorage.setItem('scheduleViewMode', 'day');
+                openGroup(link.dataset.openGroup, link.dataset.openDay);
+            });
             if (searchSubject) runSubjectSearch();
             // ======= ПРЕПОДАВАТЕЛИ: специальность -> предмет (опционально) -> таблица =======
             const specSelect = document.getElementById('teacherSpecialty');
@@ -1328,37 +1937,16 @@
             document.getElementById('btnFindBells').addEventListener('click', async () => {
                 const dayType = document.getElementById('bellsDayType').value;
                 const result = document.getElementById('bellsResult');
+                clearBellsInterval();
                 result.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
                 try {
                     const response = await fetch(`${API_BASE}/api/pair_times?day_type=${encodeURIComponent(dayType)}`);
+                    if (!response.ok) throw new Error('pair_times failed');
                     const data = await response.json();
-                    const times = data.times || {};
-                    const keys = Object.keys(times).map(Number).sort((a, b) => a - b);
-                    if (keys.length === 0) {
-                        result.innerHTML = '<div class="placeholder">Звонков для этого дня нет</div>';
-                        return;
-                    }
-                    const rows = keys.map(k => {
-                        // дедупликация половинок: защита от дублей в БД
-                        const seen = new Set();
-                        const halves = (times[k] || []).filter(h => {
-                            const key = `${h.start}-${h.end}`;
-                            if (seen.has(key)) return false;
-                            seen.add(key);
-                            return true;
-                        });
-                        const fmt = (h) => (h && h.start && h.end) ? `${h.start}\u2013${h.end}` : '\u2014';
-                        return `<tr><td><strong>${k}</strong></td><td>${fmt(halves[0])}</td><td>${fmt(halves[1])}</td></tr>`;
-                    }).join('');
-                    result.innerHTML = `
-                        <div class="results-table">
-                            <table>
-                                <thead><tr><th>Пара</th><th>1-я половинка</th><th>2-я половинка</th></tr></thead>
-                                <tbody>${rows}</tbody>
-                            </table>
-                        </div>
-                    `;
+                    renderBellsWithTimer(dayType, data.times || {});
+                    result.dataset.loaded = '1';
                 } catch (error) {
+                    clearBellsInterval();
                     result.innerHTML = '<div class="placeholder">Ошибка загрузки</div>';
                 }
             });

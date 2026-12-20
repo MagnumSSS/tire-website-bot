@@ -3,6 +3,7 @@ import pandas_parser4fn
 import parser_n1
 import add_time
 import snapshot
+import notifications
 from database import DATABASE
 
 DAYS = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"]
@@ -15,6 +16,7 @@ with sqlite3.connect(DATABASE) as conn:
 
     # Служебные таблицы для хранения прошлой версии расписания
     snapshot.ensure_tables(conn)
+    notifications.ensure_tables(conn)
     snapshot.clear_staging(conn)
 
     # Запись о запуске
@@ -55,6 +57,14 @@ with sqlite3.connect(DATABASE) as conn:
         cursor.execute("UPDATE parser_runs SET end_time = CURRENT_TIMESTAMP, status = 'success' WHERE id = ?", (run_id,))
         conn.commit()
         print(f"\n✅ Готово! Всего записей в БД: {new_count}")
+
+        # Уведомления шлём после коммита: расписание уже новое, а снапшот хранит старую версию
+        try:
+            sent = notifications.notify_changed_pairs(conn, changed_pairs)
+            if changed_pairs:
+                print(f"Отправлено уведомлений об изменениях: {sent}")
+        except Exception as e:
+            print(f"⚠️ Не удалось разослать уведомления: {e}")
 
     except Exception as e:
         conn.rollback()

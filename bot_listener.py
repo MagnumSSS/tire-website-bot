@@ -16,6 +16,9 @@ WEBAPP_URL = 'https://vibebunker.ru'  # твой сайт для web_app кно�
 
 # Текст кнопки, которая будет висеть внизу постоянно
 WIDGET_BUTTON_TEXT = "📅 Расписание"
+# Виджеты в Telegram не работают — кнопку и отправку убрали на дальнюю полку.
+# Когда фича вернётся, достаточно поставить True (код отправки остался ниже).
+WIDGET_ENABLED = False
 
 
 _cache = {"lessons": {}, "times": {}, "ts": 0}
@@ -141,18 +144,28 @@ def handle_start(chat_id, user_id):
     group = get_group(user_id)
 
     if group:
-        # Группа ЕСТЬ → нормальная клавиатура с «📅 Расписание»
-        keyboard = {
-            "keyboard": [[{"text": WIDGET_BUTTON_TEXT}]],
-            "resize_keyboard": True,
-            "is_persistent": True,
-        }
-        send_message(
-            chat_id,
-            f"👋 Привет! Твоя группа — {group}.\n"
-            f"Жми кнопку внизу — пришлю расписание.",
-            keyboard,
-        )
+        if WIDGET_ENABLED:
+            # Группа ЕСТЬ → нормальная клавиатура с «📅 Расписание»
+            keyboard = {
+                "keyboard": [[{"text": WIDGET_BUTTON_TEXT}]],
+                "resize_keyboard": True,
+                "is_persistent": True,
+            }
+            send_message(
+                chat_id,
+                f"👋 Привет! Твоя группа — {group}.\n"
+                f"Жми кнопку внизу — пришлю расписание.",
+                keyboard,
+            )
+        else:
+            # Кнопка виджета на полке — открываем расписание на сайте,
+            # заодно убираем старую reply-клавиатуру из чата.
+            send_message(
+                chat_id,
+                f"👋 Привет! Твоя группа — {group}.\n"
+                f"Расписание можно открыть на сайте: {WEBAPP_URL}",
+                {"remove_keyboard": True},
+            )
     else:
         # Группы НЕТ → две кнопки: «Открыть сайт» (inline web_app) + «🔄 Проверить группу» (reply)
         inline_keyboard = {
@@ -182,17 +195,25 @@ def handle_start(chat_id, user_id):
 def handle_check_group(chat_id, user_id):
     group = get_group(user_id)
     if group:
-        # Группа появилась — шлём нормальную клавиатуру с «📅 Расписание»
-        keyboard = {
-            "keyboard": [[{"text": WIDGET_BUTTON_TEXT}]],
-            "resize_keyboard": True,
-            "is_persistent": True,
-        }
-        send_message(
-            chat_id,
-            f"✅ Вижу группу {group}. Жми кнопку внизу — пришлю расписание.",
-            keyboard,
-        )
+        if WIDGET_ENABLED:
+            # Группа появилась — шлём нормальную клавиатуру с «📅 Расписание»
+            keyboard = {
+                "keyboard": [[{"text": WIDGET_BUTTON_TEXT}]],
+                "resize_keyboard": True,
+                "is_persistent": True,
+            }
+            send_message(
+                chat_id,
+                f"✅ Вижу группу {group}. Жми кнопку внизу — пришлю расписание.",
+                keyboard,
+            )
+        else:
+            send_message(
+                chat_id,
+                f"✅ Вижу группу {group}.\n"
+                f"Расписание можно открыть на сайте: {WEBAPP_URL}",
+                {"remove_keyboard": True},
+            )
     else:
         send_message(
             chat_id,
@@ -207,6 +228,15 @@ def handle_widget_request(chat_id, user_id):
         send_message(chat_id, "Сначала открой сайт, чтобы я запомнил группу.")
 
 
+def handle_widget_disabled(chat_id):
+    send_message(
+        chat_id,
+        f"Кнопка отправки расписания в чат временно недоступна.\n"
+        f"Открой расписание на сайте: {WEBAPP_URL}",
+        {"remove_keyboard": True},
+    )
+
+
 def handle_callback(cb):
     """Обработка нажатия на inline-кнопку '📅 Прислать расписание' (старая из истории)."""
     user_id = cb["from"]["id"]
@@ -214,6 +244,10 @@ def handle_callback(cb):
     cb_id = cb["id"]
 
     if cb.get("data") == "send_schedule":
+        if not WIDGET_ENABLED:
+            answer_callback(cb_id, "Открой расписание на сайте")
+            handle_widget_disabled(chat_id)
+            return
         group = get_group(user_id)
         if group:
             send_widget(chat_id, group)
@@ -447,10 +481,11 @@ def main():
                         handle_start(chat_id, user_id)
                     elif text == "🔄 Проверить группу":
                         handle_check_group(chat_id, user_id)
-                    elif text == "/widget":
-                        handle_widget_request(chat_id, user_id)
-                    elif text == WIDGET_BUTTON_TEXT:
-                        handle_widget_request(chat_id, user_id)
+                    elif text == WIDGET_BUTTON_TEXT or text == "/widget":
+                        if WIDGET_ENABLED:
+                            handle_widget_request(chat_id, user_id)
+                        else:
+                            handle_widget_disabled(chat_id)
 
                 # ---- Нажатия на inline-кнопки ----
                 cb = upd.get("callback_query")
