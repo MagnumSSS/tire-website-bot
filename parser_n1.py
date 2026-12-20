@@ -3,12 +3,13 @@ import time
 import pandas as pd
 import os
 import sqlite3
+from database import DATABASE
 
 # я понял! мы вызываем имя файла, в котором есть нужные функции и чтобы использовать функцию надо написать имя_файла.функция
 import ini_sql
 
 def ini_parser_groups():
-    path = "data/schedule.db"
+    path = DATABASE
 
     if not os.path.exists(path):
         ini_sql.ini_db()
@@ -80,7 +81,7 @@ def ini_parser_groups():
 
     for group_name, group_file in group_links.items():
         # подключаемся к бд
-        with sqlite3.connect('data/schedule.db') as conn:
+        with sqlite3.connect(DATABASE) as conn:
             # создаем курсор
             cursor = conn.cursor()
 

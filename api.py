@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Query, HTTPException
 from database import get_db
 from datetime import datetime, timezone
+from contextlib import asynccontextmanager
+import snapshot
 
 from pydantic import BaseModel
 from typing import List
@@ -34,8 +36,19 @@ class ScheduleResponse(BaseModel):
     day: str
     lessons: List[Lesson] # вторая структура группа - день - первая структура
 
+# При старте создаём служебные таблицы для версий расписания
+# (идемпотентно: для старой БД перенесёт существующие снапшоты)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    conn = get_db()
+    try:
+        snapshot.ensure_tables(conn)
+    finally:
+        conn.close()
+    yield
+
 # 1) Создаем приложение - это наш продавец
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -295,6 +308,18 @@ def get_schedule_snapshot(
     conn = get_db()
     cursor = conn.cursor()
 
+    # Есть ли для этой группы/дня сохранённая прошлая версия?
+    cursor.execute("""
+        SELECT captured_at
+        FROM schedule_snapshot_meta
+        WHERE group_name = ? AND day_of_week = ?
+    """, (group, day))
+    meta = cursor.fetchone()
+
+    if meta is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Снапшот не найден")
+
     cursor.execute("""
         SELECT pair_number AS pair, subject, room 
         FROM schedule_snapshot
@@ -304,13 +329,17 @@ def get_schedule_snapshot(
 
     rows = cursor.fetchall()
     conn.close()
-    
-    if not rows:
-        raise HTTPException(status_code=404, detail="Снапшот не найден")
-    
+
+    # SQLite CURRENT_TIMESTAMP пишет UTC -> переводим в локальное время
+    captured_at = None
+    if meta["captured_at"]:
+        captured = datetime.fromisoformat(meta["captured_at"]).replace(tzinfo=timezone.utc).astimezone()
+        captured_at = captured.strftime("%Y-%m-%d %H:%M:%S")
+
     return {
         "group": group,
         "day": day,
+        "captured_at": captured_at,
         "lessons": [dict(row) for row in rows]
     }
 
@@ -322,18 +351,38 @@ def check_changes(
     conn = get_db()
     cursor = conn.cursor()
 
-    # Ищем строки, которые есть в текущем расписании, но отсутствуют в снапшоте
+    # Если прошлой версии нет — показывать нечего
     cursor.execute("""
-        SELECT COUNT(*) FROM (
-            SELECT group_name, pair_number, day_of_week, subject, room 
-            FROM schedule 
-            WHERE group_name = ? AND day_of_week = ?
-            EXCEPT
-            SELECT group_name, pair_number, day_of_week, subject, room 
-            FROM schedule_snapshot 
-            WHERE group_name = ? AND day_of_week = ?
-        )
-    """, (group, day, group, day))
+        SELECT 1 FROM schedule_snapshot_meta
+        WHERE group_name = ? AND day_of_week = ?
+    """, (group, day))
+    if cursor.fetchone() is None:
+        conn.close()
+        return {"has_changes": False}
+
+    # Сравниваем в ОБЕ стороны: и добавленные/изменённые, и удалённые пары
+    cursor.execute("""
+        SELECT
+            (SELECT COUNT(*) FROM (
+                SELECT pair_number, subject, room
+                FROM schedule
+                WHERE group_name = ? AND day_of_week = ?
+                EXCEPT
+                SELECT pair_number, subject, room
+                FROM schedule_snapshot
+                WHERE group_name = ? AND day_of_week = ?
+            ))
+            +
+            (SELECT COUNT(*) FROM (
+                SELECT pair_number, subject, room
+                FROM schedule_snapshot
+                WHERE group_name = ? AND day_of_week = ?
+                EXCEPT
+                SELECT pair_number, subject, room
+                FROM schedule
+                WHERE group_name = ? AND day_of_week = ?
+            ))
+    """, (group, day, group, day, group, day, group, day))
 
     diff_count = cursor.fetchone()[0]
     conn.close()

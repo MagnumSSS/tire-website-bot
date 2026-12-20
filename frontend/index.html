@@ -313,7 +313,10 @@
 
     <script>
         // ===================== CONFIG =====================
-        const API_BASE = '';
+        // Локально фронт открывается не с того же адреса, что API,
+        // поэтому для localhost/127.0.0.1 явно указываем адрес сервера.
+        const IS_LOCAL = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+        const API_BASE = IS_LOCAL ? 'http://127.0.0.1:8000' : '';
         const DAY_TYPES = { 'ПН': 'monday', 'ВТ': 'weekday', 'СР': 'weekday', 'ЧТ': 'weekday', 'ПТ': 'weekday', 'СБ': 'saturday' };
         const DAYS = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
         const EGG_CODE = 'Руслан_67'; // пасхалка для друга
@@ -344,6 +347,7 @@
         // ======= НОВОЕ: состояние для снапшота =======
         let currentLessons = [];      // актуальное расписание
         let snapshotLessons = null;   // предыдущее расписание (null если не загружено)
+        let snapshotCapturedAt = null; // когда была сохранена прошлая версия
         let hasChanges = false;       // есть ли изменения
         let isViewingSnapshot = false; // смотрим ли мы сейчас снапшот
         let lastUpdateData = null;     // сырой ответ /api/last_update
@@ -394,6 +398,18 @@
             const h = Math.floor(minsFromMidnight / 60) % 24;
             const m = minsFromMidnight % 60;
             return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // ======= Дата снапшота: "2026-12-19 21:00:00" -> "19.12 21:00" =======
+        function formatSnapshotDate(value) {
+            if (!value) return '';
+            const d = new Date(value.replace(' ', 'T'));
+            if (isNaN(d.getTime())) return '';
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}.${mm} ${hh}:${min}`;
         }
 
         // ======= НОВОЕ: парсинг события типа "ВПР 12:30" =======
@@ -456,6 +472,7 @@
         function renderGroupSelection() {
             isViewingSnapshot = false;
             snapshotLessons = null;
+            snapshotCapturedAt = null;
             hasChanges = false;
 
             const app = document.getElementById('app');
@@ -560,6 +577,7 @@
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
             isViewingSnapshot = false;
             snapshotLessons = null;
+            snapshotCapturedAt = null;
             hasChanges = false;
             const app = document.getElementById('app');
             app.innerHTML = `
@@ -646,6 +664,7 @@
                         items.forEach(item => item.classList.toggle('active', item.dataset.day === currentDay));
                         isViewingSnapshot = false;
                         snapshotLessons = null;
+                        snapshotCapturedAt = null;
                         loadFull();
                     }
                 }, 100);
@@ -688,6 +707,7 @@
 
             isViewingSnapshot = false;
             snapshotLessons = null;
+            snapshotCapturedAt = null;
 
             renderLessons();
             renderSnapshotControls();
@@ -756,9 +776,10 @@
 
             if (isViewingSnapshot) {
                 // Смотрим снапшот — кнопка возврата
+                const capturedLabel = formatSnapshotDate(snapshotCapturedAt);
                 container.innerHTML = `
                     <div class="snapshot-section">
-                        <div class="snapshot-banner">Показана предыдущая версия расписания</div>
+                        <div class="snapshot-banner">Показана предыдущая версия расписания${capturedLabel ? ` (от ${capturedLabel})` : ''}</div>
                         <button class="btn-snapshot" id="btnShowCurrent">Вернуться к текущему</button>
                     </div>
                 `;
@@ -791,6 +812,7 @@
                 if (response.ok) {
                     const data = await response.json();
                     snapshotLessons = data.lessons || [];
+                    snapshotCapturedAt = data.captured_at || null;
                     isViewingSnapshot = true;
                     renderLessons();
                     renderSnapshotControls();

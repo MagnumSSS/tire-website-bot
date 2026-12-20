@@ -1,7 +1,8 @@
+import os
 import sqlite3
 from sqlite3 import Row
 
-DATABASE = "data/schedule.db"
+DATABASE = os.getenv("SCHEDULE_DB", "data/schedule.db")
 
 def get_db():
     conn = sqlite3.connect(DATABASE)

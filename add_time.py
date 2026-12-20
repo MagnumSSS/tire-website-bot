@@ -1,6 +1,8 @@
 import sqlite3
+from database import DATABASE
+
 def init_times():
-    with sqlite3.connect('data/schedule.db') as conn:
+    with sqlite3.connect(DATABASE) as conn:
         cursor = conn.cursor()
 
             # Данные для обычных дней (ВТ-ПТ)

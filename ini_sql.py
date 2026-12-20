@@ -1,7 +1,10 @@
 import sqlite3
+import snapshot
+from database import DATABASE
+
 def ini_db():
     # создаем и подключаемся к бд
-    with sqlite3.connect('data/schedule.db') as conn:
+    with sqlite3.connect(DATABASE) as conn:
         # создаем курсор
         cursor = conn.cursor()
 
@@ -89,6 +92,7 @@ def ini_db():
             );
         """)
 
-        
-
         conn.commit()
+
+        # Таблицы для прошлой версии расписания и временного парсинга
+        snapshot.ensure_tables(conn)
