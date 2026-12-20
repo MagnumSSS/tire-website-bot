@@ -388,10 +388,11 @@
 
     <script>
         // ===================== CONFIG =====================
-        // Локально фронт открывается не с того же адреса, что API,
-        // поэтому для localhost/127.0.0.1 явно указываем адрес сервера.
+        // На сервере фронт и API живут на одном домене (nginx проксирует /api),
+        // поэтому в продакшене шлём запросы на текущий origin сайта.
+        // Локально фронт открывается на 8080, а API — на 8000.
         const IS_LOCAL = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
-        const API_BASE = IS_LOCAL ? 'http://127.0.0.1:8000' : '';
+        const API_BASE = IS_LOCAL ? 'http://127.0.0.1:8000' : location.origin;
         const DAY_TYPES = { 'ПН': 'monday', 'ВТ': 'weekday', 'СР': 'weekday', 'ЧТ': 'weekday', 'ПТ': 'weekday', 'СБ': 'saturday' };
         const DAYS = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
         const EGG_CODE = 'Руслан_67'; // пасхалка для друга
