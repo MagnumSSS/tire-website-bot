@@ -26,6 +26,65 @@ def is_valid_room(room):
         return room_number <= 600  # Убираем всё, что больше 600
     return False
 
+WEEK_DAYS = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"]
+
+def is_second_course_group(group_name):
+    """Группы 2 курса: АТ-281, К-241, ЭГ-21 и т.п."""
+    return bool(re.search(r"-\s*2", group_name or ""))
+
+def monday_without_talks(conn):
+    """True, если >=90% групп 2 курса остались в понедельник без пары 0
+    «Разговоры о важном» — значит, звонки в ПН сдвигать не нужно."""
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT group_name, pair_number, subject
+        FROM schedule
+        WHERE day_of_week = ?
+    """, ("ПН",))
+    groups_with_monday = set()
+    groups_with_talks = set()
+    for row in cursor.fetchall():
+        group = row["group_name"]
+        if not is_second_course_group(group):
+            continue
+        groups_with_monday.add(group)
+        if row["pair_number"] == 0:
+            subject = (row["subject"] or "").lower()
+            if "разговор" in subject and "важн" in subject:
+                groups_with_talks.add(group)
+    if not groups_with_monday:
+        return False
+    missing = len(groups_with_monday - groups_with_talks)
+    return missing / len(groups_with_monday) >= 0.9
+
+def get_changed_days(conn, group):
+    """Дни, где для группы есть сохранённый снапшот и расписание отличается от него."""
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT day_of_week FROM schedule_snapshot_meta
+        WHERE group_name = ?
+    """, (group,))
+    meta_days = {row["day_of_week"] for row in cursor.fetchall()}
+    if not meta_days:
+        return []
+
+    cursor.execute("""
+        SELECT day_of_week, pair_number, subject, room
+        FROM schedule
+        WHERE group_name = ?
+    """, (group,))
+    current = {(r["day_of_week"], r["pair_number"], r["subject"], r["room"]) for r in cursor.fetchall()}
+
+    cursor.execute("""
+        SELECT day_of_week, pair_number, subject, room
+        FROM schedule_snapshot
+        WHERE group_name = ?
+    """, (group,))
+    snapshot_rows = {(r["day_of_week"], r["pair_number"], r["subject"], r["room"]) for r in cursor.fetchall()}
+
+    diff_days = {row[0] for row in (current ^ snapshot_rows)}
+    return [day for day in WEEK_DAYS if day in meta_days and day in diff_days]
+
 # 0) Создаем модель ответа (как структура в Си)
 class Lesson(BaseModel):
     pair: int
@@ -114,6 +173,7 @@ def get_schedule_week(group: str = Query(..., description="Название гр
         ORDER BY pair_number ASC
     """, (group,))
     rows = cursor.fetchall()
+    changed_days = get_changed_days(conn, group)
     conn.close()
 
     days = {day: [] for day in ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"]}
@@ -129,6 +189,7 @@ def get_schedule_week(group: str = Query(..., description="Название гр
     return {
         "group": group,
         "days": days,
+        "changed_days": changed_days,
     }
 
 # Второй эндпоинт
@@ -175,6 +236,12 @@ def get_pair_times(day_type: str = Query(...)):
     # это docstring (документационная строка).
 
     conn = get_db()
+    effective_type = day_type
+    monday_shifted = True
+    if day_type == "monday":
+        monday_shifted = not monday_without_talks(conn)
+        if not monday_shifted:
+            effective_type = "weekday"
     cursor = conn.cursor()
 
     # ЧТО ПРОСИМ (SELECT)
@@ -186,12 +253,17 @@ def get_pair_times(day_type: str = Query(...)):
         FROM pair_times
         WHERE day_type = ?
         ORDER BY pair_number ASC
-    """, (day_type,))
+    """, (effective_type,))
 
     rows = cursor.fetchall()
     conn.close()
     times = {}
+    seen = set()
     for row in rows:
+        key = (row["pair_number"], row["start_time"], row["end_time"])
+        if key in seen:
+            continue
+        seen.add(key)
         pair_num = row["pair_number"]
         if pair_num not in times:
             times[pair_num] = []
@@ -200,10 +272,14 @@ def get_pair_times(day_type: str = Query(...)):
             "end": row["end_time"] # обращение по ключам
         })    
 
-    return {
+    result = {
         "day_type": day_type,
+        "effective_day_type": effective_type,
         "times": times
     }
+    if day_type == "monday":
+        result["monday_shifted"] = monday_shifted
+    return result
 
 # отдаем список групп
 @app.get("/api/groups")

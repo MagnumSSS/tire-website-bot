@@ -99,11 +99,13 @@
         .lesson-time strong { font-size: 14px; font-weight: 700; }
         .lesson-time span { font-size: 12px; color: var(--muted); line-height: 1.3; }
         .lesson-subject { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; text-align: center; line-height: 1.3; padding: 0 5px; overflow-wrap: anywhere; }
-        .lesson-room { display: flex; align-items: center; justify-content: center; }
+        .lesson-room { display: flex; align-items: center; justify-content: center; align-self: stretch; padding: 4px 0; border-radius: 12px; }
+        .lesson-room[data-search-room] { cursor: pointer; }
+        .lesson-room[data-search-room]:active .room-badge { transform: scale(0.94); }
         .room-badge { background: linear-gradient(135deg, var(--violet), var(--indigo)); padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; }
         .lesson-subject.clickable, .week-lesson-subject.clickable { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.35); text-underline-offset: 4px; transition: opacity 0.2s ease; }
         .lesson-subject.clickable:active, .week-lesson-subject.clickable:active { opacity: 0.6; }
-        .room-badge.clickable { cursor: pointer; transition: transform 0.2s ease; }
+        .room-badge.clickable { cursor: pointer; transition: transform 0.2s ease; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; padding: 10px 12px; }
         .room-badge.clickable:active { transform: scale(0.94); }
 
         /* PINNED GROUP + VIEW TOGGLE */
@@ -153,6 +155,37 @@
         .week-empty { font-size: 13px; color: var(--muted); padding: 4px 0; }
         .week-event { font-size: 13px; font-weight: 600; color: #ffb86b; padding: 8px 0; border-top: 1px solid var(--line); }
         .week-day-head + .week-event { border-top: none; }
+        .week-day.changed { border-color: rgba(255,209,102,0.55); }
+        .week-changed {
+            width: 100%;
+            margin: 2px 0 10px;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            background: rgba(255,209,102,0.12);
+            border: 1px solid rgba(255,209,102,0.65);
+            border-radius: 12px;
+            color: #ffd166;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.35;
+            text-align: center;
+            cursor: pointer;
+            animation: changedPulse 1.6s ease-in-out infinite;
+        }
+        .week-changed:active { transform: scale(0.98); }
+        .week-changed-hint { font-size: 10px; font-weight: 500; color: rgba(255,209,102,0.8); }
+        @keyframes changedPulse {
+            0%, 100% { background: rgba(255,209,102,0.10); box-shadow: 0 0 0 rgba(255,209,102,0); border-color: rgba(255,209,102,0.45); }
+            50% { background: rgba(255,209,102,0.24); box-shadow: 0 0 18px rgba(255,209,102,0.45); border-color: rgba(255,209,102,0.95); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .week-changed { animation: none; }
+        }
 
         /* BELLS LIVE HIGHLIGHT */
         .bells-summary { margin-top: 20px; padding: 12px 15px; border-radius: 14px; background: rgba(255,51,102,0.12); border: 1px solid rgba(255,51,102,0.4); font-size: 13px; font-weight: 600; line-height: 1.45; text-align: center; }
@@ -430,7 +463,8 @@
         let timerMode = 'local';       // 'local' | 'global' — переключается тапом по островку
         let scheduleViewMode = localStorage.getItem('scheduleViewMode') === 'week' ? 'week' : 'day';
         let pairTimesCache = {};       // day_type -> times
-        let weekCache = { group: null, days: null, times: null };
+        let weekCache = { group: null, days: null, times: null, changedDays: null };
+        let pendingSnapshotDay = null; // день, для которого после перехода из «Недели» нужно открыть сравнение
         let bellsInterval = null;
         let bellsState = null;
         let notifyUserId = null;
@@ -545,6 +579,15 @@
             localStorage.setItem('selectedGroup', groupName);
             rememberGroup(groupName);
             if (day && DAYS.includes(day)) currentDay = day;
+            renderSchedule();
+        }
+
+        function openChangedDay(day) {
+            if (!DAYS.includes(day)) return;
+            currentDay = day;
+            scheduleViewMode = 'day';
+            localStorage.setItem('scheduleViewMode', 'day');
+            pendingSnapshotDay = day;
             renderSchedule();
         }
 
@@ -803,7 +846,7 @@
             snapshotLessons = null;
             snapshotCapturedAt = null;
             hasChanges = false;
-            weekCache = { group: null, days: null, times: null };
+            weekCache = { group: null, days: null, times: null, changedDays: null };
             notifyUserId = null;
             if (currentGroup) rememberGroup(currentGroup);
 
@@ -872,13 +915,27 @@
 
             document.getElementById('btnSearch').addEventListener('click', () => renderSearch());
 
-            const handleSubjectClick = (e) => {
-                const target = e.target.closest('[data-search-subject]');
-                if (!target) return;
-                openSubjectSearch(target.dataset.searchSubject, target.dataset.searchDay || currentDay);
+            const handleCardClick = (e) => {
+                // Клик по кабинету — поиск по кабинету (предмет не подставляем)
+                const roomTarget = e.target.closest('[data-search-room]');
+                if (roomTarget) {
+                    const room = roomTarget.dataset.searchRoom;
+                    if (!room) return;
+                    renderSearch({ room, day: roomTarget.dataset.searchDay || currentDay });
+                    return;
+                }
+                // Клик по предмету — поиск по предмету
+                const subjectTarget = e.target.closest('[data-search-subject]');
+                if (!subjectTarget) return;
+                openSubjectSearch(subjectTarget.dataset.searchSubject, subjectTarget.dataset.searchDay || currentDay);
             };
-            document.getElementById('lessonsList').addEventListener('click', handleSubjectClick);
-            document.getElementById('weekList').addEventListener('click', handleSubjectClick);
+            document.getElementById('lessonsList').addEventListener('click', handleCardClick);
+            document.getElementById('weekList').addEventListener('click', handleCardClick);
+            document.getElementById('weekList').addEventListener('click', (e) => {
+                const target = e.target.closest('[data-open-changed-day]');
+                if (!target) return;
+                openChangedDay(target.dataset.openChangedDay);
+            });
 
             document.getElementById('statusBar').addEventListener('click', () => {
                 timerMode = timerMode === 'local' ? 'global' : 'local';
@@ -1007,7 +1064,7 @@
             const weekList = document.getElementById('weekList');
             if (!weekList) return;
             if (weekCache.group === currentGroup && weekCache.days) {
-                renderWeek(weekList, weekCache.days, weekCache.times);
+                renderWeek(weekList, weekCache.days, weekCache.times, weekCache.changedDays || []);
                 return;
             }
             const requestedGroup = currentGroup;
@@ -1019,11 +1076,13 @@
             ]);
 
             let days = null;
+            let changedDays = [];
             if (weekRes.status === 'fulfilled' && weekRes.value.ok) {
                 try {
                     const data = await weekRes.value.json();
                     days = data.days || null;
-                } catch (e) { days = null; }
+                    changedDays = Array.isArray(data.changed_days) ? data.changed_days : [];
+                } catch (e) { days = null; changedDays = []; }
             }
 
             const times = {};
@@ -1036,15 +1095,15 @@
                 // группа успела смениться, пока грузили
                 return;
             }
-            weekCache = { group: requestedGroup, days, times };
+            weekCache = { group: requestedGroup, days, times, changedDays };
             if (!days) {
                 weekList.innerHTML = '<div class="placeholder">Не удалось загрузить расписание на неделю</div>';
                 return;
             }
-            renderWeek(weekList, days, times);
+            renderWeek(weekList, days, times, changedDays);
         }
 
-        function renderWeek(container, days, timesByType) {
+        function renderWeek(container, days, timesByType, changedDays = []) {
             const today = getCurrentDay();
             let html = '<div class="week-list">';
             DAYS.forEach(day => {
@@ -1053,12 +1112,19 @@
                 const times = timesByType[dayType] || {};
                 const { normal, events } = processLessons(lessons);
                 const isToday = day === today;
+                const isChanged = changedDays.includes(day);
                 html += `
-                    <div class="week-day ${isToday ? 'today' : ''}">
+                    <div class="week-day ${isToday ? 'today' : ''} ${isChanged ? 'changed' : ''}">
                         <div class="week-day-head">
                             <div class="week-day-name">${day}</div>
                             ${isToday ? '<div class="week-day-badge">сегодня</div>' : ''}
                         </div>
+                        ${isChanged ? `
+                            <button class="week-changed" type="button" data-open-changed-day="${day}">
+                                <span>\u26a1 Тут поменялись пары</span>
+                                <span class="week-changed-hint">Нажми, чтобы сравнить новое и старое</span>
+                            </button>
+                        ` : ''}
                 `;
                 if (lessons.length === 0) {
                     html += '<div class="week-empty">Пар нет</div>';
@@ -1079,7 +1145,7 @@
                                     <span>${escapeHtml(timeStr)}</span>
                                 </div>
                                 <div class="week-lesson-subject clickable" data-search-subject="${escapeHtml(lesson.subject)}" data-search-day="${day}">${escapeHtml(lesson.subject)}</div>
-                                <div class="room-badge clickable" data-search-subject="${escapeHtml(lesson.subject)}" data-search-day="${day}">${escapeHtml(lesson.room)}</div>
+                                <div class="room-badge clickable" data-search-room="${escapeHtml(lesson.room)}" data-search-day="${day}">${escapeHtml(lesson.room)}</div>
                             </div>
                         `;
                     });
@@ -1119,10 +1185,16 @@
             snapshotLessons = null;
             snapshotCapturedAt = null;
 
+            const shouldOpenSnapshot = pendingSnapshotDay === currentDay;
+            pendingSnapshotDay = null;
+
             renderLessons();
             renderSnapshotControls();
             updateStatusBar();
             renderFooter();
+            if (shouldOpenSnapshot && hasChanges) {
+                await loadSnapshot();
+            }
         }
 
         // ======= НОВОЕ: рендер списка уроков (с учётом событий и снапшота) =======
@@ -1187,8 +1259,8 @@
                             <span>${escapeHtml(lesson.subject)}</span>
                             ${diffNote ? `<span class="diff-note">${escapeHtml(diffNote)}</span>` : ''}
                         </div>
-                        <div class="lesson-room">
-                            <div class="room-badge clickable" data-search-subject="${escapeHtml(lesson.subject)}" data-search-day="${currentDay}">${escapeHtml(lesson.room)}</div>
+                        <div class="lesson-room" data-search-room="${escapeHtml(lesson.room)}" data-search-day="${currentDay}">
+                            <div class="room-badge clickable" data-search-room="${escapeHtml(lesson.room)}" data-search-day="${currentDay}">${escapeHtml(lesson.room)}</div>
                         </div>
                     </div>
                 `;
@@ -1641,8 +1713,9 @@
             clearBellsInterval();
 
             const searchSubject = prefill && prefill.subject ? prefill.subject : '';
+            const searchRoom = prefill && prefill.room ? prefill.room : '';
             const searchDay = (prefill && prefill.day) || currentDay;
-            const subjectsTabActive = !!searchSubject;
+            const subjectsTabActive = !!searchSubject || !!searchRoom;
 
             const app = document.getElementById('app');
             app.innerHTML = `
@@ -1692,7 +1765,7 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">Кабинет (необязательно)</label>
-                        <input type="text" class="input-field" id="subjectRoom" placeholder="Например: 202">
+                        <input type="text" class="input-field" id="subjectRoom" placeholder="Например: 202" value="${escapeHtml(searchRoom)}">
                     </div>
                     <button class="btn-primary" id="btnFindSubjects">Найти группы</button>
                     <div id="subjectsResult"></div>
@@ -1839,7 +1912,7 @@
                 localStorage.setItem('scheduleViewMode', 'day');
                 openGroup(link.dataset.openGroup, link.dataset.openDay);
             });
-            if (searchSubject) runSubjectSearch();
+            if (searchSubject || searchRoom) runSubjectSearch();
             // ======= ПРЕПОДАВАТЕЛИ: специальность -> предмет (опционально) -> таблица =======
             const specSelect = document.getElementById('teacherSpecialty');
             const subjSelect = document.getElementById('teacherSubject');
