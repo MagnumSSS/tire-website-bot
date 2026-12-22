@@ -71,7 +71,8 @@ def ini_db():
                 day_type TEXT NOT NULL,
                 pair_number INTEGER NOT NULL,
                 start_time TEXT NOT NULL,
-                end_time TEXT NOT NULL
+                end_time TEXT NOT NULL,
+                UNIQUE(day_type, pair_number, start_time, end_time)
             );
         """)
 
