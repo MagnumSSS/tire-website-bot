@@ -421,11 +421,6 @@
 
     <script>
         // ===================== CONFIG =====================
-        // На сервере фронт и API живут на одном домене (nginx проксирует /api),
-        // поэтому в продакшене шлём запросы на текущий origin сайта.
-        // Локально фронт открывается на 8080, а API — на 8000.
-        const IS_LOCAL = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
-        const API_BASE = IS_LOCAL ? 'http://127.0.0.1:8000' : location.origin;
         const DAY_TYPES = { 'ПН': 'monday', 'ВТ': 'weekday', 'СР': 'weekday', 'ЧТ': 'weekday', 'ПТ': 'weekday', 'СБ': 'saturday' };
         const DAYS = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
         const EGG_CODE = 'Руслан_67'; // пасхалка для друга
@@ -494,6 +489,21 @@
             const div = document.createElement('div');
             div.textContent = text == null ? '' : String(text);
             return div.innerHTML.replace(/"/g, '&quot;');
+        }
+
+        // Вызов серверного endpoint через Telegram Serverless SDK.
+        function serverlessCall(name, payload) {
+            return new Promise((resolve, reject) => {
+                const webApp = window.Telegram && window.Telegram.WebApp;
+                if (!webApp || !webApp.Serverless || typeof webApp.Serverless.call !== 'function') {
+                    reject(new Error('Telegram Serverless SDK недоступен'));
+                    return;
+                }
+                webApp.Serverless.call(name, payload || {}, (err, result) => {
+                    if (err) reject(err);
+                    else resolve(result);
+                });
+            });
         }
 
         // ======= НОВОЕ: склонение слова "пара" =======
@@ -628,12 +638,9 @@
         async function fetchPairTimesForDayType(dayType) {
             if (pairTimesCache[dayType]) return pairTimesCache[dayType];
             try {
-                const response = await fetch(`${API_BASE}/api/pair_times?day_type=${encodeURIComponent(dayType)}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    pairTimesCache[dayType] = data.times || {};
-                    return pairTimesCache[dayType];
-                }
+                const data = await serverlessCall('pair_times', { day_type: dayType });
+                pairTimesCache[dayType] = (data && data.times) || {};
+                return pairTimesCache[dayType];
             } catch (error) { console.error(error); }
             return {};
         }
@@ -1014,10 +1021,8 @@
                 notificationsEnabled = next;
                 updateNotifyToggle();
                 try {
-                    const res = await fetch(`${API_BASE}/api/notifications?user_id=${notifyUserId}&enabled=${next}`, { method: 'POST' });
-                    if (!res.ok) throw new Error('notifications toggle failed');
-                    const data = await res.json();
-                    notificationsEnabled = !!data.enabled;
+                    const data = await serverlessCall('notifications', { enabled: next });
+                    notificationsEnabled = !!(data && data.enabled);
                 } catch (error) {
                     notificationsEnabled = !next;
                 }
@@ -1026,8 +1031,7 @@
 
             if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe.user) {
                 const tgUser = window.Telegram.WebApp.initDataUnsafe.user.id;
-                fetch(`${API_BASE}/api/register_user?user_id=${tgUser}&group=${encodeURIComponent(currentGroup)}`, { method: 'POST' })
-                    .catch(() => {});
+                serverlessCall('register_user', { group: currentGroup }).catch(() => {});
                 initNotifications(tgUser);
             }
             loadFull();
@@ -1042,11 +1046,8 @@
             const row = document.getElementById('notifyRow');
             if (row) row.style.display = 'flex';
             try {
-                const res = await fetch(`${API_BASE}/api/notifications?user_id=${userId}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    notificationsEnabled = !!data.enabled;
-                }
+                const data = await serverlessCall('notifications', {});
+                notificationsEnabled = !!(data && data.enabled);
             } catch (error) {
                 notificationsEnabled = true;
             }
@@ -1071,15 +1072,15 @@
             weekList.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
             const dayTypes = ['monday', 'weekday', 'saturday'];
             const [weekRes, ...timesRes] = await Promise.allSettled([
-                fetch(`${API_BASE}/api/schedule_week?group=${encodeURIComponent(requestedGroup)}`),
+                serverlessCall('schedule_week', { group: requestedGroup }),
                 ...dayTypes.map(dt => fetchPairTimesForDayType(dt)),
             ]);
 
             let days = null;
             let changedDays = [];
-            if (weekRes.status === 'fulfilled' && weekRes.value.ok) {
+            if (weekRes.status === 'fulfilled' && weekRes.value) {
                 try {
-                    const data = await weekRes.value.json();
+                    const data = weekRes.value;
                     days = data.days || null;
                     changedDays = Array.isArray(data.changed_days) ? data.changed_days : [];
                 } catch (e) { days = null; changedDays = []; }
@@ -1161,21 +1162,21 @@
             await loadPairTimes();
             // Запросы расписания и проверки изменений — параллельно
             const [scheduleRes, changesRes] = await Promise.allSettled([
-                fetch(`${API_BASE}/api/schedule?group=${encodeURIComponent(currentGroup)}&day=${encodeURIComponent(currentDay)}`),
-                fetch(`${API_BASE}/api/has_changes?group=${encodeURIComponent(currentGroup)}&day=${encodeURIComponent(currentDay)}`)
+                serverlessCall('schedule', { group: currentGroup, day: currentDay }),
+                serverlessCall('has_changes', { group: currentGroup, day: currentDay })
             ]);
 
             // Расписание
-            if (scheduleRes.status === 'fulfilled' && scheduleRes.value.ok) {
-                const data = await scheduleRes.value.json();
+            if (scheduleRes.status === 'fulfilled' && scheduleRes.value) {
+                const data = scheduleRes.value;
                 currentLessons = data.lessons || [];
             } else {
                 currentLessons = [];
             }
 
             // Изменения
-            if (changesRes.status === 'fulfilled' && changesRes.value.ok) {
-                const ch = await changesRes.value.json();
+            if (changesRes.status === 'fulfilled' && changesRes.value) {
+                const ch = changesRes.value;
                 hasChanges = !!ch.has_changes;
             } else {
                 hasChanges = false;
@@ -1327,22 +1328,21 @@
             if (btn) { btn.disabled = true; btn.textContent = 'Загрузка...'; }
 
             try {
-                const response = await fetch(`${API_BASE}/api/schedule_snapshot?group=${encodeURIComponent(currentGroup)}&day=${encodeURIComponent(currentDay)}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    snapshotLessons = data.lessons || [];
-                    snapshotCapturedAt = data.captured_at || null;
-                    isViewingSnapshot = true;
-                    renderLessons();
-                    renderSnapshotControls();
-                    updateStatusBar();
-                } else {
-                    // 404 — снапшота ещё нет
-                    alert('Предыдущая версия ещё не сохранена');
-                    if (btn) { btn.disabled = false; btn.textContent = 'Показать предыдущую версию'; }
-                }
+                const data = await serverlessCall('schedule_snapshot', { group: currentGroup, day: currentDay });
+                snapshotLessons = data.lessons || [];
+                snapshotCapturedAt = data.captured_at || null;
+                isViewingSnapshot = true;
+                renderLessons();
+                renderSnapshotControls();
+                updateStatusBar();
             } catch (err) {
-                console.error(err);
+                const code = err && err.parameters && err.parameters.code;
+                if (code === 'NOT_FOUND') {
+                    // Снапшота ещё нет
+                    alert('Предыдущая версия ещё не сохранена');
+                } else {
+                    console.error(err);
+                }
                 if (btn) { btn.disabled = false; btn.textContent = 'Показать предыдущую версию'; }
             }
         }
@@ -1514,11 +1514,9 @@
 
         async function loadLastUpdate() {
             try {
-                const response = await fetch(`${API_BASE}/api/last_update`);
-                if (response.ok) {
-                    lastUpdateData = await response.json();
-                    renderFooter();
-                }
+                const data = await serverlessCall('last_update', {});
+                lastUpdateData = data;
+                renderFooter();
             } catch (error) { console.error(error); }
         }
 
@@ -1844,8 +1842,7 @@
                 const result = document.getElementById('roomsResult');
                 result.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
                 try {
-                    const response = await fetch(`${API_BASE}/api/free_rooms?day=${encodeURIComponent(day)}&pair=${encodeURIComponent(pair)}`);
-                    const data = await response.json();
+                    const data = await serverlessCall('free_rooms', { day, pair });
                     if (!data.free_rooms || data.free_rooms.length === 0) {
                         result.innerHTML = '<div class="placeholder">Свободных кабинетов не найдено</div>';
                     } else {
@@ -1871,12 +1868,11 @@
                 result.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
 
                 try {
-                    let url = `${API_BASE}/api/combined_classes?subject=${encodeURIComponent(subject)}&day_week=${encodeURIComponent(day)}`;
-                    if (pair) url += `&pair_num=${encodeURIComponent(pair)}`;
-                    if (room) url += `&room=${encodeURIComponent(room)}`;
+                    const payload = { subject, day_week: day };
+                    if (pair) payload.pair_num = pair;
+                    if (room) payload.room = room;
 
-                    const response = await fetch(url);
-                    const data = await response.json();
+                    const data = await serverlessCall('combined_classes', payload);
 
                     if (!data.groups || data.groups.length === 0) {
                         result.innerHTML = '<div class="placeholder">Группы не найдены</div>';
@@ -1922,16 +1918,13 @@
                 subjSelect.innerHTML = '<option value="">Все предметы</option>';
                 if (!specialty) return;
                 try {
-                    const response = await fetch(`${API_BASE}/api/teacher_subjects?specialty=${encodeURIComponent(specialty)}`);
-                    if (response.ok) {
-                        const data = await response.json();
-                        (data.subjects || []).forEach(s => {
-                            const opt = document.createElement('option');
-                            opt.value = s;
-                            opt.textContent = s;
-                            subjSelect.appendChild(opt);
-                        });
-                    }
+                    const data = await serverlessCall('teacher_subjects', { specialty });
+                    (data.subjects || []).forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s;
+                        opt.textContent = s;
+                        subjSelect.appendChild(opt);
+                    });
                 } catch (error) {
                     console.error(error);
                 }
@@ -1940,15 +1933,12 @@
             // Сухие коды специальностей рисуем с человеческими названиями
             (async () => {
                 try {
-                    const response = await fetch(`${API_BASE}/api/teacher_specialties`);
-                    if (response.ok) {
-                        const data = await response.json();
-                        specSelect.innerHTML = (data.specialties || [])
-                            .map(code => `<option value="${escapeHtml(code)}">${escapeHtml(code)} \u00b7 ${escapeHtml(SPECIALTY_NAMES[code] || 'название неизвестно')}</option>`)
-                            .join('');
-                        // сразу тянем предметы первой специальности, чтобы селект не был пустым
-                        loadTeacherSubjects(specSelect.value);
-                    }
+                    const data = await serverlessCall('teacher_specialties', {});
+                    specSelect.innerHTML = (data.specialties || [])
+                        .map(code => `<option value="${escapeHtml(code)}">${escapeHtml(code)} \u00b7 ${escapeHtml(SPECIALTY_NAMES[code] || 'название неизвестно')}</option>`)
+                        .join('');
+                    // сразу тянем предметы первой специальности, чтобы селект не был пустым
+                    loadTeacherSubjects(specSelect.value);
                 } catch (error) {
                     console.error(error);
                 }
@@ -1964,16 +1954,11 @@
                     result.innerHTML = '<div class="placeholder">Список специальностей не загрузился</div>';
                     return;
                 }
-                let url = `${API_BASE}/api/teachers?specialty=${encodeURIComponent(specialty)}`;
-                if (subject) url += `&subject=${encodeURIComponent(subject)}`;
                 result.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
                 try {
-                    const response = await fetch(url);
-                    if (!response.ok) {
-                        result.innerHTML = '<div class="placeholder">Ничего не найдено</div>';
-                        return;
-                    }
-                    const data = await response.json();
+                    const payload = { specialty };
+                    if (subject) payload.subject = subject;
+                    const data = await serverlessCall('teachers', payload);
                     const list = data.teachers || [];
                     if (list.length === 0) {
                         result.innerHTML = '<div class="placeholder">Преподаватели не найдены</div>';
@@ -2014,9 +1999,7 @@
                 clearBellsInterval();
                 result.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
                 try {
-                    const response = await fetch(`${API_BASE}/api/pair_times?day_type=${encodeURIComponent(dayType)}`);
-                    if (!response.ok) throw new Error('pair_times failed');
-                    const data = await response.json();
+                    const data = await serverlessCall('pair_times', { day_type: dayType });
                     renderBellsWithTimer(dayType, data.times || {});
                     result.dataset.loaded = '1';
                 } catch (error) {
@@ -2032,9 +2015,9 @@
                 result.innerHTML = '<div class="placeholder"><span class="spinner"></span></div>';
 
                 // один набор параметров на обе таблицы: сортировка бьёт сразу по двум
-                const params = subject
-                    ? `subject=${encodeURIComponent(subject)}`
-                    : `sort_by=${encodeURIComponent(sortBy)}`;
+                const distancePayload = subject
+                    ? { subject }
+                    : { sort_by: sortBy };
 
                 const buildTable = (entries, tone) => `
                     <div class="results-table ${tone}">
@@ -2060,19 +2043,19 @@
                 try {
                     // оба эндпоинта летят параллельно с одинаковыми параметрами
                     const [verifiedRes, rawRes] = await Promise.allSettled([
-                        fetch(`${API_BASE}/api/distance?${params}`),
-                        fetch(`${API_BASE}/api/distance_raw?${params}`)
+                        serverlessCall('distance', distancePayload),
+                        serverlessCall('distance_raw', distancePayload)
                     ]);
 
                     let verifiedEntries = [];
                     let rawEntries = [];
 
-                    if (verifiedRes.status === 'fulfilled' && verifiedRes.value.ok) {
-                        const data = await verifiedRes.value.json();
+                    if (verifiedRes.status === 'fulfilled' && verifiedRes.value) {
+                        const data = verifiedRes.value;
                         verifiedEntries = Object.entries(data.map || {});
                     }
-                    if (rawRes.status === 'fulfilled' && rawRes.value.ok) {
-                        const data = await rawRes.value.json();
+                    if (rawRes.status === 'fulfilled' && rawRes.value) {
+                        const data = rawRes.value;
                         rawEntries = Object.entries(data.map || {});
                     }
 
@@ -2106,11 +2089,8 @@
         // ===================== LOAD GROUPS =====================
         async function loadGroups() {
             try {
-                const response = await fetch(`${API_BASE}/api/groups`);
-                if (response.ok) {
-                    const data = await response.json();
-                    groups = data.groups || [];
-                }
+                const data = await serverlessCall('groups', {});
+                groups = (data && data.groups) || [];
             } catch (error) { groups = []; }
         }
 

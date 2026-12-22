@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
+  "static": {
+    "source": "frontend"
+  },
+  "schedules": {
+    "parse-schedule": {
+      "task": "parseSchedule",
+      "cron": "*/30 * * * *"
+    }
+  }
+}

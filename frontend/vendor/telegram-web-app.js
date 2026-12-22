@@ -3394,3 +3394,64 @@
   WebView.postEvent('web_app_request_content_safe_area');
 
 })();
+
+// Serverless.call — совместимый слой для Telegram Serverless endpoints.
+// Протокол: POST /api/<name> с заголовком Authorization: TMA <base64(initData)>
+// и JSON-телом input; ответ — { ok, result } или { ok: false, description, ... }.
+(function () {
+  var WebApp = window.Telegram && window.Telegram.WebApp;
+  if (!WebApp || WebApp.Serverless) return;
+
+  WebApp.Serverless = {
+    call: function (name, input, callback) {
+      if (typeof input === 'function' && callback === undefined) {
+        callback = input;
+        input = undefined;
+      }
+      if (typeof name !== 'string') throw new Error('WebAppServerlessEndpointInvalid');
+      if (input === undefined) input = {};
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw new Error('WebAppServerlessInputInvalid');
+      }
+      if (callback !== undefined && typeof callback !== 'function') {
+        throw new Error('WebAppServerlessCallbackInvalid');
+      }
+
+      var initData = WebApp.initData || '';
+      fetch('/api/' + name, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'TMA ' + window.btoa(initData),
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(input),
+        credentials: 'omit'
+      }).then(function (response) {
+        return response.text().then(function (text) {
+          var data = null;
+          try {
+            data = JSON.parse(text);
+          } catch (err) {
+            data = null;
+          }
+          if (!data || typeof data !== 'object' || typeof data.ok !== 'boolean') {
+            throw new Error('Unexpected response from endpoint ' + name + ' (HTTP ' + response.status + ')');
+          }
+          if (!data.ok) {
+            var failure = new Error(data.description || 'Endpoint ' + name + ' failed (HTTP ' + response.status + ')');
+            failure.name = 'ServerlessError';
+            failure.status = data.error_code || response.status;
+            failure.type = data.error_type || '';
+            failure.parameters = data.parameters;
+            throw failure;
+          }
+          return data.result;
+        });
+      }).then(function (result) {
+        if (callback) callback(null, result);
+      }, function (err) {
+        if (callback) callback(err, null);
+      });
+    }
+  };
+})();
