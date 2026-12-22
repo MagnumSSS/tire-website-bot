@@ -5,6 +5,23 @@ def init_times():
     with sqlite3.connect(DATABASE) as conn:
         cursor = conn.cursor()
 
+        # В старой схеме у pair_times не было UNIQUE-ограничения, поэтому
+        # INSERT OR IGNORE на каждом запуске парсера добавлял копии звонков
+        # (таблица разрасталась до сотен тысяч строк). Чистим дубли и создаём
+        # уникальный индекс, чтобы дальше вставки были идемпотентными.
+        cursor.execute("""
+            DELETE FROM pair_times
+            WHERE rowid NOT IN (
+                SELECT MIN(rowid)
+                FROM pair_times
+                GROUP BY day_type, pair_number, start_time, end_time
+            )
+        """)
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS uq_pair_times_slot
+            ON pair_times (day_type, pair_number, start_time, end_time)
+        """)
+
             # Данные для обычных дней (ВТ-ПТ)
         weekday_times = [
             ("weekday", 1, "08:30", "09:15"),
