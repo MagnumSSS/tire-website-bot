@@ -1,6 +1,37 @@
 import pandas as pd
 
+
+HOLIDAY_MARKER = "КАНИКУЛЫ"
+
+
+def _is_holiday_cell(value):
+    """True, если в ячейке написано «КАНИКУЛЫ» (в т.ч. продублированное Excel'ем)."""
+    if pd.isna(value):
+        return False
+    return HOLIDAY_MARKER in str(value).upper().replace("Ё", "Е")
+
+
+def _parse_pair_number(value):
+    """Номер пары из ячейки Excel. None — если это не число (например, «КАНИКУЛЫ»)."""
+    if pd.isna(value):
+        return 0
+    text = str(value).strip()
+    if not text:
+        return 0
+    try:
+        return int(float(text))
+    except (TypeError, ValueError):
+        return None
+
+
 def parse_and_save_schedule(conn, group_name, day_week, file_path, run_id, table_name="schedule"):
+    """Парсит один день одной группы.
+
+    Возвращает:
+      "ok"      — день распарсен (пар может не быть, если день пустой);
+      "holiday" — в этот день у группы каникулы (в таблице «КАНИКУЛЫ»);
+      "invalid" — не нашли якорь/группу/день, структура таблицы не та.
+    """
     day_offsets = {
         "ПН": 1,
         "ВТ": 7,
@@ -34,7 +65,7 @@ def parse_and_save_schedule(conn, group_name, day_week, file_path, run_id, table
     # Проверка на случай, если таблица вообще кривая и якоря нет
     if ancors_row == -1:
         print("❌ Ошибка: Якорь не найден. Структура таблицы сломана.")
-        return
+        return "invalid"
 
 
     # строка с группами
@@ -45,7 +76,7 @@ def parse_and_save_schedule(conn, group_name, day_week, file_path, run_id, table
     offset = day_offsets.get(day_week, -1)
     if offset == -1 :
         print("Неправильный день")
-        return
+        return "invalid"
     start_room = ancors_row + offset
 
     # eq сравнивает каждый элемент со строкой group_name в итоге будет в строке будет 3 колонки с нашей группой(инфа от pandas_parser2)
@@ -54,7 +85,15 @@ def parse_and_save_schedule(conn, group_name, day_week, file_path, run_id, table
 
     if groups[start_col] != group_name:
         print("Неправильная группа")
-        return 
+        return "invalid"
+
+    # Каникулы: в блоке группы на этот день вместо пар стоит «КАНИКУЛЫ».
+    # Ячейка объединена на много строк/колонок, поэтому проверяем весь блок.
+    for i in range(start_room, start_room+6):
+        block = df.iloc[i, start_col:start_col+3]
+        if any(_is_holiday_cell(v) for v in block):
+            print(f"🎄 Каникулы: {group_name} в {day_week}")
+            return "holiday"
 
 
     # флаг для проверки повторяющихся пар, у которых нет номера кабинета
@@ -73,8 +112,10 @@ def parse_and_save_schedule(conn, group_name, day_week, file_path, run_id, table
             # print(f"  [skip] Строка {i}: предмет пустой")
             continue 
 
-        pair = data.iloc[0]
-        pair = int(pair) if not pd.isna(pair) else 0
+        pair = _parse_pair_number(data.iloc[0])
+        if pair is None:
+            # Не число (например, «КАНИКУЛЫ» в объединённой ячейке) — пропускаем
+            continue
 
         # Проверка кабинета пары
         room = data.iloc[2]
@@ -105,6 +146,8 @@ def parse_and_save_schedule(conn, group_name, day_week, file_path, run_id, table
         """, (group_name, day_week, pair, subject, room, run_id))
 
         # print(f"  [DEBUG] cursor.rowcount = {cursor.rowcount}")
+
+    return "ok"
 
     # # DEBUG       
     # print(f"  [DEBUG] Цикл завершен. Проверяем данные в БД...")

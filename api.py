@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 import snapshot
 import notifications
+import holidays
 
 from pydantic import BaseModel
 from typing import List
@@ -104,6 +105,7 @@ async def lifespan(app: FastAPI):
     try:
         snapshot.ensure_tables(conn)
         notifications.ensure_tables(conn)
+        holidays.ensure_tables(conn)
     finally:
         conn.close()
     yield
@@ -783,6 +785,16 @@ def set_notifications(
     finally:
         conn.close()
     return {"ok": True, "enabled": enabled}
+
+
+@app.get("/api/holiday")
+def get_holiday():
+    """Активны ли сейчас каникулы (по данным последнего парсинга)."""
+    conn = get_db()
+    try:
+        return holidays.get_public_state(conn)
+    finally:
+        conn.close()
 
 
 @app.get("/api/health")

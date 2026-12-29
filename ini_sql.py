@@ -1,6 +1,7 @@
 import sqlite3
 import snapshot
 import notifications
+import holidays
 from database import DATABASE
 
 def ini_db():
@@ -100,3 +101,5 @@ def ini_db():
         snapshot.ensure_tables(conn)
         # Таблица настроек уведомлений об изменениях
         notifications.ensure_tables(conn)
+        # Таблица состояния каникул
+        holidays.ensure_tables(conn)
