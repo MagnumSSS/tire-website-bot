@@ -44,7 +44,7 @@
 
         /* HEADER */
         .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 35px; gap: 15px; min-height: 56px; }
-        .btn-back { width: 56px; height: 56px; border-radius: 50%; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); color: var(--white); font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; flex-shrink: 0; }
+        .btn-back { width: 56px; height: 56px; border-radius: 50%; background: var(--glass); border: 1px solid var(--line); color: var(--white); font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; flex-shrink: 0; }
         .btn-back:active { background: rgba(255,255,255,0.15); transform: scale(0.95); }
         .header-title { font-size: 24px; font-weight: 700; flex: 1; text-align: center; }
         .btn-search { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--pink), var(--violet)); border: none; color: var(--white); font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(255,51,102,0.3); flex-shrink: 0; }
@@ -57,10 +57,10 @@
 
         /* INPUTS */
         .input-group { position: relative; margin-bottom: 20px; }
-        .input-field { width: 100%; height: 56px; padding: 0 20px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; color: var(--white); font-size: 16px; transition: all 0.3s ease; font-family: inherit; }
+        .input-field { width: 100%; height: 56px; padding: 0 20px; background: var(--glass); border: 1px solid var(--line); border-radius: 17px; color: var(--white); font-size: 16px; transition: all 0.3s ease; font-family: inherit; }
         .input-field::placeholder { color: var(--muted); }
         .input-field:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 20px rgba(255,51,102,0.2); }
-        .dropdown { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); max-height: 210px; overflow-y: auto; background: rgba(45,27,78,0.97); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; padding: 10px; display: none; z-index: 100; box-shadow: 0 -10px 40px rgba(0,0,0,0.5); scrollbar-width: thin; scrollbar-color: rgba(184,41,221,0.6) transparent; }
+        .dropdown { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); max-height: 210px; overflow-y: auto; background: rgba(45,27,78,0.97); border: 1px solid var(--line); border-radius: 17px; padding: 10px; display: none; z-index: 100; box-shadow: 0 -10px 40px rgba(0,0,0,0.5); scrollbar-width: thin; scrollbar-color: rgba(184,41,221,0.6) transparent; }
         .dropdown::-webkit-scrollbar { width: 5px; }
         .dropdown::-webkit-scrollbar-thumb { background: rgba(184,41,221,0.6); border-radius: 3px; }
         .dropdown.show { display: block; }
@@ -75,7 +75,7 @@
         .day-scroll { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding: 0 calc(50% - 60px); gap: 20px; height: 100%; align-items: center; scrollbar-width: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-overflow-scrolling: touch; }
         .day-scroll.dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
         .day-scroll::-webkit-scrollbar { display: none; }
-        .day-item { flex: 0 0 auto; scroll-snap-align: center; padding: 16px 25px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; color: var(--white); font-size: 14px; font-weight: 500; opacity: 0.35; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; min-width: 80px; pointer-events: none; }
+        .day-item { flex: 0 0 auto; scroll-snap-align: center; padding: 16px 25px; background: var(--glass); border: 1px solid var(--line); border-radius: 17px; color: var(--white); font-size: 14px; font-weight: 500; opacity: 0.35; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; min-width: 80px; pointer-events: none; }
         .day-item.active { opacity: 1; font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.08); border-color: rgba(255,51,102,0.3); transform: scale(1.05); }
 
         /* STATUS BAR */
@@ -92,7 +92,7 @@
 
         /* LESSON CARDS */
         .lessons { display: flex; flex-direction: column; gap: 20px; margin-bottom: 35px; }
-        .lesson { background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; padding: 25px; display: grid; grid-template-columns: 90px minmax(0, 1fr) 70px; gap: 15px; min-height: 125px; transition: all 0.3s ease; align-items: center; }
+        .lesson { background: var(--glass); border: 1px solid var(--line); border-radius: 17px; padding: 25px; display: grid; grid-template-columns: 90px minmax(0, 1fr) 70px; gap: 15px; min-height: 125px; transition: all 0.3s ease; align-items: center; }
         .lesson.current { background: linear-gradient(115deg, rgba(255,51,102,0.3), rgba(184,41,221,0.27)); border-color: var(--pink); box-shadow: 0 0 25px rgba(255,51,102,0.2); animation: pulse 2.2s infinite; }
         @keyframes pulse { 0%, 100% { box-shadow: 0 0 25px rgba(255,51,102,0.2); } 50% { box-shadow: 0 0 40px rgba(255,51,102,0.4); } }
         .lesson-time { display: flex; flex-direction: column; gap: 4px; }
@@ -140,7 +140,7 @@
 
         /* WEEK VIEW */
         .week-list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 25px; }
-        .week-day { background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; padding: 16px 18px; }
+        .week-day { background: var(--glass); border: 1px solid var(--line); border-radius: 17px; padding: 16px 18px; }
         .week-day.today { border-color: rgba(255,51,102,0.5); box-shadow: 0 0 22px rgba(255,51,102,0.12); }
         .week-day-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
         .week-day-name { font-size: 15px; font-weight: 700; }
@@ -245,8 +245,6 @@
             width: 100%;
             height: 48px;
             background: var(--glass);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--pink);
             border-radius: 14px;
             color: var(--white);
@@ -271,7 +269,7 @@
         .footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px 0; letter-spacing: 0.3px; }
 
         .footer-changed { color: var(--pink); margin-top: 5px; font-size: 11px; letter-spacing: 0.3px; }
-        .placeholder { text-align: center; padding: 50px 20px; color: var(--muted); font-size: 15px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; }
+        .placeholder { text-align: center; padding: 50px 20px; color: var(--muted); font-size: 15px; background: var(--glass); border: 1px solid var(--line); border-radius: 17px; }
 
         /* TABS & SEARCH */
         .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
@@ -283,14 +281,14 @@
         .tab-description { color: var(--muted); font-size: 13px; margin-bottom: 25px; line-height: 1.5; }
         .form-group { margin-bottom: 20px; }
         .form-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-        .select-field { width: 100%; height: 56px; padding: 0 20px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; color: var(--white); font-size: 16px; cursor: pointer; appearance: none; -webkit-appearance: none; font-family: inherit; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a8a8c9' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 20px center; }
+        .select-field { width: 100%; height: 56px; padding: 0 20px; background: var(--glass); border: 1px solid var(--line); border-radius: 17px; color: var(--white); font-size: 16px; cursor: pointer; appearance: none; -webkit-appearance: none; font-family: inherit; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a8a8c9' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 20px center; }
         .select-field:focus { outline: none; border-color: var(--pink); }
         .select-field option { background-color: #2d1b4e; color: #ffffff; padding: 12px; }
         .btn-primary { width: 100%; height: 56px; background: linear-gradient(135deg, var(--pink), var(--violet)); border: none; border-radius: 17px; color: var(--white); font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 0 20px rgba(255,51,102,0.3); font-family: inherit; margin-top: 10px; }
         .btn-primary:active { transform: scale(0.98); }
         .rooms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 25px; }
-        .room-card { background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 14px; padding: 16px; text-align: center; font-size: 14px; font-weight: 600; }
-        .results-table { width: 100%; margin-top: 25px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 17px; overflow: hidden; overflow-x: auto; }
+        .room-card { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 16px; text-align: center; font-size: 14px; font-weight: 600; }
+        .results-table { width: 100%; margin-top: 25px; background: var(--glass); border: 1px solid var(--line); border-radius: 17px; overflow: hidden; overflow-x: auto; }
         .results-table table { width: 100%; border-collapse: collapse; }
         .results-table th, .results-table td { padding: 13px 10px; text-align: left; border-bottom: 1px solid var(--line); font-size: 13px; }
         .results-table th { background: rgba(255,255,255,0.05); font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
@@ -405,6 +403,7 @@
             z-index: 0;
             overflow: hidden;
             pointer-events: none;
+            contain: strict;
         }
         .winter-garland {
             position: absolute;
@@ -414,56 +413,75 @@
             max-width: 760px;
             min-width: 420px;
             transform: translateX(-50%);
-            opacity: 0.62;
-            filter: blur(1.6px);
-            animation: garlandGlow 4.8s ease-in-out infinite;
+            opacity: 0.58;
         }
         .winter-garland svg { display: block; width: 100%; height: auto; }
-        @keyframes garlandGlow {
-            0%, 100% { opacity: 0.52; }
-            50% { opacity: 0.74; }
-        }
         .winter-toy {
             position: absolute;
             width: var(--size, 70px);
             height: var(--size, 70px);
             border-radius: 50%;
             background:
-                radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.18) 16%, transparent 32%),
-                radial-gradient(circle at 50% 48%, var(--c1, #ff3366) 0%, var(--c2, #6c5ce7) 72%, rgba(0,0,0,0.55) 100%);
-            box-shadow: inset -10px -12px 20px rgba(0,0,0,0.35), 0 0 28px var(--c1, #ff3366);
-            filter: blur(3px);
-            opacity: 0.32;
-            animation: toySway 8s ease-in-out infinite;
+                radial-gradient(circle at 32% 28%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 22%),
+                radial-gradient(circle at 50% 48%, var(--c1, #ff3366) 0%, var(--c2, #6c5ce7) 52%, rgba(108,92,231,0) 100%);
+            opacity: 0.28;
+            animation: toySway 9s ease-in-out infinite;
             animation-delay: var(--delay, 0s);
         }
         .winter-toy::before {
             content: '';
             position: absolute;
-            top: -13%;
+            top: -11%;
             left: 50%;
-            width: 26%;
-            height: 14%;
+            width: 24%;
+            height: 12%;
             transform: translateX(-50%);
             border-radius: 3px 3px 0 0;
-            background: rgba(255,255,255,0.55);
+            background: rgba(255,255,255,0.38);
         }
         @keyframes toySway {
-            0%, 100% { transform: rotate(-6deg); }
-            50% { transform: rotate(6deg); }
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
         }
-        .winter-snow { position: absolute; inset: 0; }
-        .snowflake {
+        /* Снег: всего две анимированные псевдоплитки вместо десятков DOM-снежинок */
+        .winter-snow { position: absolute; inset: 0; overflow: hidden; }
+        .winter-snow::before,
+        .winter-snow::after {
+            content: '';
             position: absolute;
-            top: -12px;
-            border-radius: 50%;
-            background: #fff;
-            box-shadow: 0 0 6px rgba(255,255,255,0.75);
-            animation: snowFall linear infinite;
+            left: 0;
+            right: 0;
+            top: calc(var(--tile) * -1);
+            bottom: 0;
+            background-repeat: repeat;
+            animation: snowScroll var(--speed, 20s) linear infinite;
+            will-change: transform;
         }
-        @keyframes snowFall {
-            0% { transform: translate3d(0, -10px, 0); }
-            100% { transform: translate3d(var(--drift, 16px), 106vh, 0); }
+        .winter-snow::before {
+            --tile: 220px;
+            --speed: 19s;
+            background-image:
+                radial-gradient(1.8px 1.8px at 24px 30px, rgba(255,255,255,0.85) 50%, transparent 51%),
+                radial-gradient(1.3px 1.3px at 120px 72px, rgba(255,255,255,0.7) 50%, transparent 51%),
+                radial-gradient(1.6px 1.6px at 76px 140px, rgba(255,255,255,0.8) 50%, transparent 51%),
+                radial-gradient(1.2px 1.2px at 190px 190px, rgba(255,255,255,0.6) 50%, transparent 51%),
+                radial-gradient(1.4px 1.4px at 160px 22px, rgba(255,255,255,0.65) 50%, transparent 51%);
+            background-size: 220px 220px;
+        }
+        .winter-snow::after {
+            --tile: 320px;
+            --speed: 29s;
+            opacity: 0.7;
+            background-image:
+                radial-gradient(1.2px 1.2px at 40px 60px, rgba(255,255,255,0.7) 50%, transparent 51%),
+                radial-gradient(1px 1px at 250px 170px, rgba(255,255,255,0.55) 50%, transparent 51%),
+                radial-gradient(1.4px 1.4px at 150px 280px, rgba(255,255,255,0.6) 50%, transparent 51%),
+                radial-gradient(1px 1px at 300px 30px, rgba(255,255,255,0.5) 50%, transparent 51%);
+            background-size: 320px 320px;
+        }
+        @keyframes snowScroll {
+            from { transform: translate3d(0, 0, 0); }
+            to { transform: translate3d(0, var(--tile), 0); }
         }
         body.winter-theme .lesson,
         body.winter-theme .week-day,
@@ -504,8 +522,6 @@
                 linear-gradient(150deg, rgba(255,255,255,0.12), rgba(184,41,221,0.18) 55%, rgba(108,92,231,0.22));
             border: 1px solid rgba(255,255,255,0.24);
             box-shadow: 0 0 42px rgba(184,41,221,0.24), inset 0 1px 0 rgba(255,255,255,0.2);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
         }
         .holiday-card::before {
             content: '';
@@ -550,9 +566,17 @@
             margin: 0 auto;
         }
         @media (prefers-reduced-motion: reduce) {
-            .winter-garland, .winter-toy, .holiday-emoji { animation: none; }
-            .snowflake { display: none; }
+            .winter-garland, .winter-toy, .holiday-emoji, .lesson.current { animation: none; }
+            .winter-snow { display: none; }
         }
+        /* Слабые телефоны: статичное оформление без анимаций и снега */
+        body.perf-lite .winter-toy,
+        body.perf-lite .holiday-emoji,
+        body.perf-lite .lesson.current,
+        body.perf-lite .week-changed { animation: none; }
+        body.perf-lite .winter-snow { display: none; }
+        body.perf-lite .winter-toy { opacity: 0.18; }
+        body.perf-lite .holiday-emoji { filter: none; }
         @media (max-width: 370px) {
             .container { padding: 15px 15px 30px; }
             .lesson { grid-template-columns: 80px minmax(0, 1fr) 60px; padding: 20px; gap: 10px; min-height: 110px; }
@@ -625,6 +649,8 @@
         let notifyUserId = null;
         let notificationsEnabled = true;
         let holidayState = { active: false };
+        let holidayWatchInterval = null;
+        let holidayRequestInFlight = false;
 
         // ===================== TELEGRAM INIT =====================
         if (window.Telegram && window.Telegram.WebApp) {
@@ -892,6 +918,7 @@
 
         // ===================== SCREEN 1: GROUP SELECTION =====================
         function renderGroupSelection() {
+            stopHolidayWatch();
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
             clearBellsInterval();
             isViewingSnapshot = false;
@@ -959,6 +986,7 @@
 
                 // ===================== EASTER EGG: РУСЛАН_67 =====================
         function renderEasterEgg() {
+            stopHolidayWatch();
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
 
             // рисованная ладонь вверх (SVG, одна на обе руки)
@@ -996,6 +1024,7 @@
 
         // ===================== SCREEN 2: SCHEDULE =====================
         function renderSchedule() {
+            stopHolidayWatch();
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
             clearBellsInterval();
             isViewingSnapshot = false;
@@ -1187,16 +1216,16 @@
                     .catch(() => {});
                 initNotifications(tgUser);
             }
-            loadHoliday().then((holiday) => {
-                applyHolidayMode(holiday);
-                if (!holidayState.active) {
-                    loadFull();
-                    applyView();
-                }
-            });
+            // Состояние каникул уже загружено при старте/обновляется в фоне,
+            // поэтому при возврате из поиска плашка рисуется сразу, без мелькания расписания.
+            applyHolidayMode(holidayState);
+            if (!holidayState.active) {
+                loadFull();
+                applyView();
+                statusInterval = setInterval(updateStatusBar, 30000);
+            }
+            startHolidayWatch();
             loadLastUpdate();
-
-            statusInterval = setInterval(updateStatusBar, 30000);
         }
 
         async function initNotifications(userId) {
@@ -1871,6 +1900,7 @@
 
         // ===================== SCREEN 3: SEARCH =====================
         function renderSearch(prefill = null) {
+            stopHolidayWatch();
             if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
             clearBellsInterval();
 
@@ -2265,11 +2295,24 @@
             });
         }
 
+        // ===================== ПРОИЗВОДИТЕЛЬНОСТЬ =====================
+        function initPerformanceMode() {
+            const nav = navigator || {};
+            const conn = nav.connection || {};
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2;
+            const lowCores = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
+            const slowNet = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+            if (reduced || slowNet || lowMemory || lowCores) {
+                document.body.classList.add('perf-lite');
+            }
+        }
+
         // ===================== ЗИМНЕЕ ОФОРМЛЕНИЕ =====================
         function initWinterTheme() {
             const now = new Date();
             const month = now.getMonth(); // 0 = январь, 11 = декабрь
-            const isWinter = month === 11 || (month === 0 && now.getDate() <= 15);
+            const isWinter = month === 11 || month === 0; // весь декабрь и весь январь
             if (!isWinter || document.getElementById('winterLayer')) return;
 
             document.body.classList.add('winter-theme');
@@ -2280,9 +2323,10 @@
                 [340, 50], [390, 48], [440, 46], [490, 44], [540, 42], [590, 37],
                 [640, 29], [680, 23]
             ];
-            const bulbs = bulbPoints.map(([x, y], i) =>
-                `<circle cx="${x}" cy="${y}" r="6" fill="${bulbColors[i % bulbColors.length]}"/>`
-            ).join('');
+            const bulbs = bulbPoints.map(([x, y], i) => {
+                const color = bulbColors[i % bulbColors.length];
+                return `<circle cx="${x}" cy="${y}" r="12" fill="${color}" opacity="0.16"/><circle cx="${x}" cy="${y}" r="5.5" fill="${color}"/>`;
+            }).join('');
             const garlandSvg = `
                 <svg viewBox="0 0 700 130" preserveAspectRatio="none">
                     <path d="M0 18 Q 90 86 180 44 T 360 50 T 540 42 T 700 24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
@@ -2302,38 +2346,69 @@
                 <div class="winter-toy" style="--size:112px;--c1:#6ee7ff;--c2:#6c5ce7;right:-30px;top:16%;--delay:-1.2s"></div>
                 <div class="winter-toy" style="--size:82px;--c1:#b829dd;--c2:#ff3366;right:4px;top:58%;--delay:-3.6s"></div>
                 <div class="winter-toy" style="--size:58px;--c1:#5dff9b;--c2:#6c5ce7;right:18%;top:88%;--delay:-1.8s;opacity:0.22"></div>
-                <div class="winter-snow" id="winterSnow"></div>
+                <div class="winter-snow"></div>
             `;
             document.body.appendChild(layer);
-
-            const snow = layer.querySelector('#winterSnow');
-            for (let i = 0; i < 26; i++) {
-                const flake = document.createElement('span');
-                flake.className = 'snowflake';
-                const size = 2 + Math.random() * 2.2;
-                const duration = 11 + Math.random() * 12;
-                flake.style.left = `${Math.random() * 100}%`;
-                flake.style.width = `${size}px`;
-                flake.style.height = `${size}px`;
-                flake.style.opacity = `${0.25 + Math.random() * 0.45}`;
-                flake.style.animationDuration = `${duration}s`;
-                flake.style.animationDelay = `-${Math.random() * duration}s`;
-                flake.style.setProperty('--drift', `${(Math.random() * 44 - 22).toFixed(1)}px`);
-                snow.appendChild(flake);
-            }
         }
 
         // ===================== КАНИКУЛЫ =====================
+        function normalizeHoliday(data) {
+            return data && data.active ? data : { active: false };
+        }
+
         async function loadHoliday() {
             try {
                 const res = await fetch(`${API_BASE}/api/holiday`);
-                if (res.ok) return await res.json();
+                if (res.ok) return normalizeHoliday(await res.json());
             } catch (error) { console.error(error); }
             return { active: false };
         }
 
+        function stopHolidayWatch() {
+            if (holidayWatchInterval) {
+                clearInterval(holidayWatchInterval);
+                holidayWatchInterval = null;
+            }
+        }
+
+        // Как только пары вернулись (обычно в субботу перед учебной неделей),
+        // /api/holiday отдаёт active:false — перерисовываем экран в режим расписания.
+        async function refreshHolidayState() {
+            if (holidayRequestInFlight) return;
+            if (!document.getElementById('holidayView')) { stopHolidayWatch(); return; }
+            holidayRequestInFlight = true;
+            try {
+                const fresh = await loadHoliday();
+                if (!document.getElementById('holidayView')) return;
+                const changed = !!fresh.active !== !!holidayState.active;
+                if (changed) {
+                    holidayState = fresh;
+                    stopHolidayWatch();
+                    renderSchedule();
+                } else if (fresh.active) {
+                    const textChanged = fresh.title !== holidayState.title
+                        || fresh.subtitle !== holidayState.subtitle
+                        || fresh.emoji !== holidayState.emoji;
+                    holidayState = fresh;
+                    if (textChanged) applyHolidayMode(fresh);
+                } else {
+                    holidayState = fresh;
+                }
+            } finally {
+                holidayRequestInFlight = false;
+            }
+        }
+
+        function startHolidayWatch() {
+            stopHolidayWatch();
+            holidayWatchInterval = setInterval(() => {
+                if (!document.getElementById('holidayView')) { stopHolidayWatch(); return; }
+                refreshHolidayState();
+            }, 60000);
+        }
+
         function applyHolidayMode(holiday) {
-            holidayState = holiday && holiday.active ? holiday : { active: false };
+            holidayState = normalizeHoliday(holiday);
             const view = document.getElementById('holidayView');
             const toggle = document.getElementById('viewToggle');
             const dayView = document.getElementById('dayView');
@@ -2373,8 +2448,10 @@
 
         // ===================== INIT =====================
         async function init() {
+            initPerformanceMode();
             initWinterTheme();
-            await loadGroups();
+            const [, holiday] = await Promise.all([loadGroups(), loadHoliday()]);
+            holidayState = normalizeHoliday(holiday);
             if (!currentDay) currentDay = 'ПН';
             
             // Читаем start_param из Telegram WebApp (при открытии из виджета)

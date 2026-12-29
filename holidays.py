@@ -82,9 +82,21 @@ def get_holiday_greeting(now=None):
     }
 
 
+def has_schedule(conn):
+    """True, если в текущем расписании уже есть хотя бы одна пара."""
+    try:
+        return conn.execute("SELECT 1 FROM schedule LIMIT 1").fetchone() is not None
+    except Exception:
+        return False
+
+
 def get_public_state(conn, now=None):
-    """Ответ для /api/holiday."""
-    if not is_active(conn):
+    """Ответ для /api/holiday.
+
+    Если в расписании уже появились пары, показываем расписание, даже если
+    флаг каникул почему-то остался со старого запуска.
+    """
+    if not is_active(conn) or has_schedule(conn):
         return {"active": False}
     state = {"active": True}
     state.update(get_holiday_greeting(now))
